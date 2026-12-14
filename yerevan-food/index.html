@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<title>Yerevan Food · SQL առաքելություններ</title>
+<meta name="claude:search" content="SQL պրակտիկա MySQL-ի համար՝ 14 հեշտ առաջադրանք սննդի առաքման ծառայության բազայի վրա՝ JOIN, GROUP BY, ենթահարցումներ, EXISTS, CASE, UNION, ամսաթվեր, VIEW, window ֆունկցիաներ, պրոցեդուրաներ, ինդեքսներ, տրիգերներ, տրանզակցիաներ և օգտատերերի իրավունքներ։ Աշխատում է DBeaver-ում և SQLyog-ում, ունի երեք հուշում, շանսեր և արդյունքի վկայական։">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div id="app"><p style="padding:40px;font-family:sans-serif">Բեռնվում է…</p></div>
+<script>
+window.GAME = {
+ "id": "yerevan_food",
+ "title": "Yerevan Food · SQL առաքելություններ",
+ "search": "SQL պրակտիկա MySQL-ի համար՝ 14 հեշտ առաջադրանք սննդի առաքման ծառայության բազայի վրա՝ JOIN, GROUP BY, ենթահարցումներ, EXISTS, CASE, UNION, ամսաթվեր, VIEW, window ֆունկցիաներ, պրոցեդուրաներ, ինդեքսներ, տրիգերներ, տրանզակցիաներ և օգտատերերի իրավունքներ։ Աշխատում է DBeaver-ում և SQLyog-ում, ունի երեք հուշում, շանսեր և արդյունքի վկայական։",
+ "titleHTML": "Yerevan <span>Food</span>. SQL առաքելություններ",
+ "badge": "ԽԱՂ 1 · ՀԵՇՏ · ԴԱՍԵՐ 1.3–1.18",
+ "diffLabel": "★☆☆ հեշտ",
+ "lead": "Դու Yerevan Food առաքման ծառայության տվյալների վերլուծաբանն ես։ 14 առաջադրանք՝ ամեն մեկը մեկ թեմայով, որ անցել ենք քոլեջում։ Հարցումը գրիր քո ծրագրում, պատասխանը՝ այստեղ։",
+ "heroLabel": "Առաքման երթուղի Արարատի ֆոնին",
+ "okText": "Ճիշտ է։ Պատվերը առաքված է 🛵",
+ "repo": "https://github.com/Gor-Grigoryan177/sql-games/tree/main/db",
+ "chances": {
+  "h2": 6,
+  "h3": 2
+ },
+ "palette": {
+  "bg": "#24160f",
+  "bg2": "#331f15",
+  "card": "#3d271b",
+  "ink": "#fbf3e8",
+  "mute": "#d2bba6",
+  "acc": "#ffb703",
+  "acc2": "#e63946",
+  "paper": "#fffaf2",
+  "pink": "#5a3b2a"
+ },
+ "files": {
+  "dbeaver": {
+   "name": "yerevan_food_dbeaver.sql",
+   "href": "../db/yerevan_food_dbeaver.sql",
+   "steps": [
+    "Ներբեռնիր <code>yerevan_food_dbeaver.sql</code>-ը։ DBeaver-ում՝ <kbd>File</kbd> → <kbd>Open File…</kbd> → ընտրիր այն։",
+    "Վերևի գործիքագոտում ընտրիր քո MySQL կապը (օրինակ՝ <b>localhost</b>)։",
+    "Գործարկիր ամբողջ սկրիպտը՝ <kbd>{RUNALL}</kbd>։ Կստեղծվի <code>yerevan_food</code> բազան (ձախում թարմացրու՝ <kbd>F5</kbd>)։",
+    "Ձախում ընտրիր <code>yerevan_food</code> → <kbd>SQL Editor</kbd> → <kbd>New SQL script</kbd>։ Մեկ հարցում գործարկելու համար՝ <kbd>{RUN}</kbd>։"
+   ]
+  },
+  "sqlyog": {
+   "name": "yerevan_food_sqlyog.sql",
+   "href": "../db/yerevan_food_sqlyog.sql",
+   "steps": [
+    "Ներբեռնիր <code>yerevan_food_sqlyog.sql</code>-ը։ SQLyog-ում միացիր քո MySQL սերվերին (<kbd>Ctrl + M</kbd> → Connect)։",
+    "<kbd>File</kbd> → <kbd>Open SQL Script…</kbd> (<kbd>Ctrl + O</kbd>) → ընտրիր ֆայլը։",
+    "Գործարկիր ամբողջը՝ <kbd>{RUNALL}</kbd>։ Ձախում սեղմիր <kbd>F5</kbd>՝ <code>yerevan_food</code> բազան տեսնելու համար։",
+    "Ձախում ընտրիր <code>yerevan_food</code>-ը, բացիր նոր Query ներդիր (<kbd>Ctrl + T</kbd>) և գրիր հարցումները։ Մեկ հարցում՝ <kbd>{RUN}</kbd>։"
+   ]
+  }
+ },
+ "schema": [
+  [
+   "restaurants",
+   "ռեստորաններ",
+   [
+    "id",
+    "name",
+    "cuisine",
+    "district"
+   ]
+  ],
+  [
+   "customers",
+   "հաճախորդներ",
+   [
+    "id",
+    "name",
+    "district",
+    "phone",
+    "registered_at"
+   ]
+  ],
+  [
+   "couriers",
+   "առաքիչներ",
+   [
+    "id",
+    "name",
+    "vehicle"
+   ]
+  ],
+  [
+   "orders",
+   "պատվերներ",
+   [
+    "id",
+    "customer_id → customers",
+    "restaurant_id → restaurants",
+    "courier_id → couriers (կարող է NULL)",
+    "order_date",
+    "total_amd",
+    "status (delivered/cancelled)",
+    "rating (1–5 կամ NULL)"
+   ]
+  ],
+  [
+   "order_logs",
+   "լոգեր (սկզբում դատարկ)",
+   [
+    "id",
+    "order_id",
+    "action",
+    "created_at"
+   ]
+  ]
+ ],
+ "finale": {
+  "title": "Բոլոր պատվերները առաքված են",
+  "text": "Դու անցար Yerevan Food-ի բոլոր 14 առաջադրանքները՝ JOIN-ից մինչև օգտատերերի իրավունքներ։ Հաջորդ քայլը՝ CineYerevan (միջին) կամ SQL դետեկտիվ (դժվար)։"
+ },
+ "tasks": [
+  {
+   "t": "Ամենաթանկ պատվերը",
+   "topic": "JOIN · դաս 3",
+   "s": "Yerevan Food-ի մենեջերը ուզում է իմանալ, թե որտեղից են պատվիրել ամենաթանկ ուտելիքը։ orders աղյուսակում կա միայն ռեստորանի համարը (restaurant_id), իսկ անունը restaurants-ում է։",
+   "q": "Ո՞ր ռեստորանից է ամենաթանկ պատվերը (total_amd)։",
+   "learn": "INNER JOIN + ORDER BY … DESC + LIMIT",
+   "h1": "Միացրու orders-ը restaurants-ի հետ՝ restaurants.id = orders.restaurant_id։ Հետո դասավորիր ըստ գումարի՝ մեծից փոքր (DESC) և թող միայն առաջին տողը (LIMIT 1)։",
+   "tpl": "SELECT restaurants.name, orders.total_amd\nFROM orders\nINNER JOIN restaurants\n    ON restaurants.id = orders.____\nORDER BY orders.____ ____\nLIMIT _;",
+   "sql": "SELECT restaurants.name, orders.total_amd\nFROM orders\nINNER JOIN restaurants\n    ON restaurants.id = orders.restaurant_id   -- FK → PK\nORDER BY orders.total_amd DESC                 -- մեծից փոքր\nLIMIT 1;                                       -- միայն առաջինը",
+   "a": [
+    274866545,
+    1666300065,
+    2789452779
+   ]
+  },
+  {
+   "t": "Լավագույն առաքիչները",
+   "topic": "GROUP BY · HAVING · դաս 4",
+   "s": "Ամանորյա պարգևավճարը ստանալու են այն առաքիչները, ովքեր առաքել են 15-ից ավելի պատվեր։",
+   "q": "Քանի՞ առաքիչ է առաքել 15-ից ավելի պատվեր (status = 'delivered')։",
+   "learn": "WHERE + GROUP BY + COUNT + HAVING",
+   "h1": "WHERE-ով թող միայն delivered պատվերները, GROUP BY-ով խմբավորիր ըստ առաքիչի, HAVING-ով թող այն խմբերը, որտեղ COUNT(*) > 15։ Հիշիր՝ WHERE-ը ֆիլտրում է տողերը, իսկ HAVING-ը՝ արդեն խմբերը։",
+   "tpl": "SELECT couriers.name, COUNT(*) AS delivered\nFROM orders\nINNER JOIN couriers ON couriers.id = orders.courier_id\nWHERE orders.status = '____'\nGROUP BY couriers.____\n____ COUNT(*) > __;\n-- հաշվիր արդյունքի տողերը",
+   "sql": "SELECT couriers.name, COUNT(*) AS delivered\nFROM orders\nINNER JOIN couriers ON couriers.id = orders.courier_id\nWHERE orders.status = 'delivered'   -- ֆիլտրում է տողերը\nGROUP BY couriers.name              -- մեկ խումբ ամեն առաքիչի համար\nHAVING COUNT(*) > 15;               -- ֆիլտրում է խմբերը",
+   "a": [
+    177624
+   ]
+  },
+  {
+   "t": "Միջինից թանկ",
+   "topic": "Ենթահարցում · դաս 5",
+   "s": "Ֆինանսական բաժինը ուզում է հասկանալ, քանի պատվեր է միջին չեկից բարձր։",
+   "q": "Քանի՞ պատվեր է միջին գումարից (AVG(total_amd)) թանկ։ Հաշվիր բոլոր պատվերները։",
+   "learn": "WHERE … > (SELECT …)",
+   "h1": "Նախ միջինը՝ SELECT AVG(total_amd) FROM orders։ Այս հարցումը կարելի է դնել WHERE-ի մեջ՝ փակագծերում։ Սա ենթահարցում է՝ ներքին հարցումը կատարվում է առաջինը։",
+   "tpl": "SELECT COUNT(*)\nFROM orders\nWHERE total_amd > (SELECT ___(total_amd) FROM ____);",
+   "sql": "SELECT COUNT(*)\nFROM orders\nWHERE total_amd > (SELECT AVG(total_amd) FROM orders);\n-- փակագծերի մեջինը կատարվում է առաջինը և տալիս մեկ թիվ",
+   "a": [
+    5861711
+   ]
+  },
+  {
+   "t": "Անգործ առաքիչ",
+   "topic": "NOT EXISTS · դաս 6",
+   "s": "Բազայում կա առաքիչ, որը գրանցվել է, բայց դեռ ոչ մի պատվեր չի ունեցել։",
+   "q": "Ո՞ր առաքիչը չունի ոչ մի պատվեր։ Գրիր անունը։",
+   "learn": "NOT EXISTS + correlated subquery",
+   "h1": "NOT EXISTS-ը ճիշտ է, երբ ներքին հարցումը ոչ մի տող չի գտնում։ Ամեն առաքիչի համար ներսում փնտրիր նրա պատվերները՝ orders.courier_id = couriers.id։ Ներքին հարցումը կախված է արտաքինից, դրա համար կոչվում է correlated։",
+   "tpl": "SELECT name\nFROM couriers\nWHERE ___ EXISTS (\n    SELECT 1\n    FROM orders\n    WHERE orders.____ = couriers.__\n);",
+   "sql": "SELECT name\nFROM couriers\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM orders\n    WHERE orders.courier_id = couriers.id   -- տվյալ առաքիչի պատվերները\n);\n-- Այլընտրանք՝ LEFT JOIN orders ... WHERE orders.id IS NULL",
+   "a": [
+    574308705,
+    798131590,
+    1007006143,
+    3203214552,
+    3359896820
+   ]
+  },
+  {
+   "t": "Գնահատականներ",
+   "topic": "CASE · NULL · դաս 7",
+   "s": "Առաքված պատվերներն ունեն գնահատական (rating, 1-ից 5), բայց որոշ հաճախորդներ չեն գնահատել, այնտեղ NULL է։",
+   "q": "Բաժանիր delivered պատվերները 3 խմբի՝ NULL → 'չգնահատված', 4 և ավելի → 'լավ', մնացածը → 'վատ'։ Քանի՞ պատվեր կա 'լավ' խմբում։",
+   "learn": "CASE WHEN … THEN … ELSE … END, IS NULL",
+   "h1": "CASE-ը աշխատում է ինչպես if/else։ NULL-ը ստուգվում է միայն IS NULL-ով, ոչ թե = NULL-ով։ Հետո GROUP BY-ով խմբավորիր ըստ ստացված category սյունակի։ (COALESCE(rating, 0)-ն էլ NULL-ը կդարձներ 0։)",
+   "tpl": "SELECT\n    CASE\n        WHEN rating IS ____ THEN 'չգնահատված'\n        WHEN rating >= _ THEN 'լավ'\n        ELSE 'վատ'\n    END AS category,\n    COUNT(*)\nFROM orders\nWHERE status = 'delivered'\nGROUP BY ____;",
+   "sql": "SELECT\n    CASE\n        WHEN rating IS NULL THEN 'չգնահատված'   -- NULL-ը առաջինը\n        WHEN rating >= 4 THEN 'լավ'\n        ELSE 'վատ'\n    END AS category,\n    COUNT(*)\nFROM orders\nWHERE status = 'delivered'\nGROUP BY category;",
+   "a": [
+    5861713
+   ]
+  },
+  {
+   "t": "Ամանորյա ցուցակ",
+   "topic": "UNION · դաս 8",
+   "s": "Մարքեթինգը ուզում է Ամանորի շնորհավորանք ուղարկել բոլորին՝ և՛ հաճախորդներին, և՛ առաքիչներին։ Պետք է մեկ ցուցակ՝ առանց կրկնությունների։",
+   "q": "UNION-ով միավորիր customers-ի և couriers-ի անունները։ Քանի՞ անուն է ստացվում։",
+   "learn": "UNION և UNION ALL",
+   "h1": "UNION-ը միավորում է երկու SELECT և հանում կրկնությունները, իսկ UNION ALL-ը թողնում է։ Տողերը հաշվելու համար UNION-ը դիր FROM ( … ) AS all_names-ի մեջ։ Փորձիր նաև UNION ALL-ով. ինչո՞ւ է թիվը տարբեր։",
+   "tpl": "SELECT COUNT(*)\nFROM (\n    SELECT name FROM customers\n    _____\n    SELECT name FROM ____\n) AS all_names;",
+   "sql": "SELECT COUNT(*)\nFROM (\n    SELECT name FROM customers\n    UNION                         -- կրկնվող անունները մեկ անգամ\n    SELECT name FROM couriers\n) AS all_names;\n-- UNION ALL-ով կստացվի ավելի շատ. 2 առաքիչ նաև հաճախորդ են",
+   "a": [
+    5861646
+   ]
+  },
+  {
+   "t": "Ամենաեռուն օրը",
+   "topic": "Ամսաթվեր · դաս 9",
+   "s": "Ռեստորանները ուզում են իմանալ, որ օրն ավելի շատ խոհարար կանչել։",
+   "q": "Շաբաթվա ո՞ր օրն են ամենաշատ պատվերները։",
+   "learn": "DAYNAME(), GROUP BY, ORDER BY",
+   "h1": "DAYNAME(order_date)-ը վերադարձնում է օրվա անունը՝ Monday, Friday… Խմբավորիր ըստ դրա, հաշվիր COUNT(*) և դասավորիր մեծից փոքր։ Նման ֆունկցիաներ են նաև YEAR(), MONTH(), HOUR()։",
+   "tpl": "SELECT DAYNAME(____) AS day_name, COUNT(*) AS cnt\nFROM orders\nGROUP BY ____\nORDER BY cnt ____\nLIMIT 1;",
+   "sql": "SELECT DAYNAME(order_date) AS day_name, COUNT(*) AS cnt\nFROM orders\nGROUP BY day_name\nORDER BY cnt DESC\nLIMIT 1;",
+   "a": [
+    811326987,
+    983790176,
+    4262946948
+   ]
+  },
+  {
+   "t": "Վիրտուալ աղյուսակ",
+   "topic": "VIEW · դաս 10",
+   "s": "Ամեն անգամ նույն JOIN-ը գրելը ձանձրալի է։ Ստեղծիր VIEW, որը միշտ ցույց կտա պատվերը հաճախորդի և ռեստորանի անուններով։",
+   "q": "Ստեղծիր order_details VIEW-ն և դրանից գտիր՝ քանի՞ delivered պատվեր ունի Pizza Ola-ն։",
+   "learn": "CREATE VIEW … AS SELECT",
+   "h1": "VIEW-ն SELECT հարցում է, որը պահվում է անունով։ Ստեղծելուց հետո նրանից կարդում ես ինչպես սովորական աղյուսակից։ OR REPLACE-ը թույլ է տալիս նորից գործարկել առանց սխալի։ Երկու հարցումն էլ գործարկիր {RUNALL}։",
+   "tpl": "CREATE OR REPLACE ____ order_details AS\nSELECT orders.id,\n       customers.name   AS customer,\n       restaurants.name AS restaurant,\n       orders.total_amd,\n       orders.status\nFROM orders\nINNER JOIN customers   ON customers.id   = orders.____\nINNER JOIN restaurants ON restaurants.id = orders.____;\n\nSELECT COUNT(*)\nFROM ____\nWHERE restaurant = 'Pizza Ola' AND status = '____';",
+   "sql": "CREATE OR REPLACE VIEW order_details AS\nSELECT orders.id,\n       customers.name   AS customer,\n       restaurants.name AS restaurant,\n       orders.total_amd,\n       orders.status\nFROM orders\nINNER JOIN customers   ON customers.id   = orders.customer_id\nINNER JOIN restaurants ON restaurants.id = orders.restaurant_id;\n\nSELECT COUNT(*)\nFROM order_details              -- VIEW-ից, ինչպես աղյուսակից\nWHERE restaurant = 'Pizza Ola' AND status = 'delivered';",
+   "a": [
+    5861577
+   ]
+  },
+  {
+   "t": "Lavash-ի պատվերների վարկանիշը",
+   "topic": "Window ֆունկցիա · դաս 11",
+   "s": "Lavash ռեստորանը ուզում է տեսնել իր պատվերները համարակալված՝ ամենաթանկից սկսած։ Window ֆունկցիան ամեն տողի կողքին կավելացնի տեղի համարը։",
+   "q": "ROW_NUMBER()-ով համարակալիր Lavash-ի (restaurant_id = 1) պատվերները ըստ գումարի՝ թանկից էժան։ Ի՞նչ գումար է 3-րդ տեղում։",
+   "learn": "ROW_NUMBER() OVER (ORDER BY …)",
+   "h1": "ROW_NUMBER() OVER (ORDER BY orders.total_amd DESC) ամեն տողին տալիս է համար՝ 1, 2, 3… Թող միայն Lavash-ի պատվերները (WHERE orders.restaurant_id = 1) և նայիր 3-րդ տողին։",
+   "tpl": "SELECT orders.id,\n       customers.name,\n       orders.total_amd,\n       ROW_NUMBER() OVER (ORDER BY orders.total_amd ____) AS place\nFROM orders\nINNER JOIN customers ON customers.id = orders.______\nWHERE orders.restaurant_id = _\nORDER BY place;",
+   "sql": "SELECT orders.id,\n       customers.name,\n       orders.total_amd,\n       ROW_NUMBER() OVER (ORDER BY orders.total_amd DESC) AS place   -- 1, 2, 3...\nFROM orders\nINNER JOIN customers ON customers.id = orders.customer_id\nWHERE orders.restaurant_id = 1          -- միայն Lavash\nORDER BY place;\n-- 3-րդ տողում նայիր total_amd սյունակին",
+   "a": [
+    194230724,
+    2113758020,
+    2114189264
+   ]
+  },
+  {
+   "t": "Եկամտի պրոցեդուրա",
+   "topic": "Stored Procedure · դաս 13",
+   "s": "Մենեջերը ամեն շաբաթ հարցնում է ռեստորանների եկամուտը։ Ստեղծիր պրոցեդուրա, որ այն հաշվի մեկ կանչով։",
+   "q": "Ստեղծիր restaurant_revenue(IN rest_name, OUT revenue)՝ delivered պատվերների գումարը։ Կանչիր 'Dolma House'-ի համար։ Որքա՞ն է revenue-ն։",
+   "learn": "CREATE PROCEDURE, IN, OUT, SELECT … INTO, CALL",
+   "h1": "IN-ով տալիս ես ռեստորանի անունը, իսկ OUT-ի մեջ SELECT SUM(…) INTO revenue-ով գրում ես արդյունքը։ Կանչում ես CALL-ով, OUT-ը կարդում SELECT @revenue-ով։ Պրոցեդուրան նախ ՍՏԵՂԾՈՒՄ ես, հետո ԿԱՆՉՈՒՄ։",
+   "tpl": "DROP PROCEDURE IF EXISTS restaurant_revenue;\n\nCREATE PROCEDURE restaurant_revenue(\n    __  rest_name VARCHAR(50),\n    ___ revenue   INT\n)\nBEGIN\n    SELECT SUM(orders.total_amd)\n    ____ revenue\n    FROM orders\n    INNER JOIN restaurants ON restaurants.id = orders.restaurant_id\n    WHERE restaurants.name = rest_name\n      AND orders.status = 'delivered';\nEND;\n\n____ restaurant_revenue('Dolma House', @revenue);\nSELECT @revenue;",
+   "sql": "DROP PROCEDURE IF EXISTS restaurant_revenue;\n\nCREATE PROCEDURE restaurant_revenue(\n    IN  rest_name VARCHAR(50),   -- մուտք՝ ռեստորանի անուն\n    OUT revenue   INT            -- ելք՝ գումարը\n)\nBEGIN\n    SELECT SUM(orders.total_amd)\n    INTO revenue\n    FROM orders\n    INNER JOIN restaurants ON restaurants.id = orders.restaurant_id\n    WHERE restaurants.name = rest_name\n      AND orders.status = 'delivered';\nEND;\n\nCALL restaurant_revenue('Dolma House', @revenue);\nSELECT @revenue;",
+   "a": [
+    1062109274,
+    1062540518,
+    2114618330
+   ],
+   "proc": true
+  },
+  {
+   "t": "Արագ որոնում",
+   "topic": "Ինդեքսներ · դաս 16",
+   "s": "Զանգերի կենտրոնը հաճախորդներին փնտրում է հեռախոսահամարով։ Robert Babayan-ի համարը +374 95 025 868 է։",
+   "q": "EXPLAIN-ով տես, ինչպես է MySQL-ը փնտրում։ Հետո ստեղծիր ինդեքս phone սյունակի վրա և նորից արա EXPLAIN։ Ի՞նչ է գրված type սյունակում ինդեքսից ՀԵՏՈ։",
+   "learn": "EXPLAIN, CREATE INDEX",
+   "h1": "EXPLAIN-ը ցույց է տալիս, ինչպես կկատարվի հարցումը։ type = ALL նշանակում է, որ MySQL-ը կարդում է ամբողջ աղյուսակը։ Ինդեքսից հետո type-ը կփոխվի, իսկ key սյունակում կերևա ինդեքսի անունը։ Եթե արդյունքը ծառի տեսքով է (-> Index lookup…), գրիր EXPLAIN FORMAT=TRADITIONAL։",
+   "tpl": "EXPLAIN FORMAT=TRADITIONAL\nSELECT * FROM customers WHERE phone = '+374 95 025 868';\n-- նայիր type սյունակին\n\nCREATE _____ idx_phone ON customers(_____);\n\nEXPLAIN FORMAT=TRADITIONAL\nSELECT * FROM customers WHERE phone = '+374 95 025 868';\n-- type-ը հիմա ի՞նչ է\n\nSHOW INDEX FROM customers;   -- բոլոր ինդեքսների ցուցակը",
+   "sql": "EXPLAIN FORMAT=TRADITIONAL\nSELECT * FROM customers WHERE phone = '+374 95 025 868';\n-- type = ALL → կարդում է բոլոր տողերը\n\nCREATE INDEX idx_phone ON customers(phone);\n\nEXPLAIN FORMAT=TRADITIONAL\nSELECT * FROM customers WHERE phone = '+374 95 025 868';\n-- type-ը փոխվեց, key = idx_phone, rows = 1\n\nSHOW INDEX FROM customers;   -- idx_phone-ը ցուցակում է\n-- ջնջել՝ DROP INDEX idx_phone ON customers;",
+   "a": [
+    193504578
+   ]
+  },
+  {
+   "t": "Ավտոմատ լոգեր",
+   "topic": "Trigger · դաս 14",
+   "s": "Ամեն նոր պատվեր պետք է ավտոմատ գրանցվի order_logs աղյուսակում, որ մենեջերը տեսնի, թե երբ է այն ստեղծվել։ Դա անում է տրիգերը։",
+   "q": "Ստեղծիր AFTER INSERT տրիգեր orders-ի վրա, հետո ավելացրու 2 նոր պատվեր (կոդը հուշման մեջ է)։ Քանի՞ տող կա order_logs-ում։",
+   "learn": "CREATE TRIGGER … AFTER INSERT, NEW",
+   "h1": "Տրիգերը ինքն է աշխատում ամեն INSERT-ից հետո։ NEW.id-ն նոր ավելացված պատվերի համարն է։ Ամբողջը գործարկիր մեկ անգամ՝ {RUNALL}։ Եթե թիվը սխալ է, նորից գործարկիր բազայի ֆայլը և կրկնիր։",
+   "tpl": "DROP TRIGGER IF EXISTS log_new_order;\n\nCREATE ______ log_new_order\nAFTER ______ ON orders\nFOR EACH ROW\nINSERT INTO order_logs (order_id, action, created_at)\nVALUES (___.id, 'created', NOW());\n\nINSERT INTO orders VALUES (201, 5, 2, 1, NOW(), 6500, 'delivered', NULL);\nINSERT INTO orders VALUES (202, 6, 3, 2, NOW(), 4200, 'delivered', NULL);\n\nSELECT COUNT(*) FROM order_logs;",
+   "sql": "DROP TRIGGER IF EXISTS log_new_order;\n\nCREATE TRIGGER log_new_order\nAFTER INSERT ON orders              -- ամեն INSERT-ից հետո\nFOR EACH ROW\nINSERT INTO order_logs (order_id, action, created_at)\nVALUES (NEW.id, 'created', NOW());  -- NEW = նոր տողը\n\nINSERT INTO orders VALUES (201, 5, 2, 1, NOW(), 6500, 'delivered', NULL);\nINSERT INTO orders VALUES (202, 6, 3, 2, NOW(), 4200, 'delivered', NULL);\n\nSELECT COUNT(*) FROM order_logs;    -- տրիգերը գրել է 2 տող",
+   "a": [
+    177623
+   ]
+  },
+  {
+   "t": "Վախեցնող ջնջում",
+   "topic": "Transaction · դաս 15",
+   "s": "Նոր աշխատակիցը ուզում է ջնջել բոլոր չեղարկված պատվերները։ Մենեջերը ասում է՝ «Նախ փորձիր տրանզակցիայի մեջ, որ կարողանաս հետ բերել»։",
+   "q": "START TRANSACTION-ից հետո ջնջիր cancelled պատվերները, ստուգիր, հետո արա ROLLBACK։ Քանի՞ cancelled պատվեր կա ROLLBACK-ից հետո։",
+   "learn": "START TRANSACTION, ROLLBACK",
+   "h1": "Տրանզակցիայի մեջ արված փոփոխությունները ժամանակավոր են։ ROLLBACK-ը չեղարկում է ամեն ինչ START TRANSACTION-ից հետո, իսկ COMMIT-ը կպահպաներ։ Գործարկիր տողերը հերթով {RUN}-ով, որ տեսնես յուրաքանչյուր արդյունքը։",
+   "tpl": "START ___________;\n\nDELETE FROM orders WHERE status = 'cancelled';\n\nSELECT COUNT(*) FROM orders WHERE status = 'cancelled';   -- հիմա՞\n\n________;\n\nSELECT COUNT(*) FROM orders WHERE status = 'cancelled';   -- իսկ հիմա՞",
+   "sql": "START TRANSACTION;                                        -- սկսում ենք\n\nDELETE FROM orders WHERE status = 'cancelled';\n\nSELECT COUNT(*) FROM orders WHERE status = 'cancelled';   -- 0, ջնջվել են\n\nROLLBACK;                                                 -- չեղարկում ենք\n\nSELECT COUNT(*) FROM orders WHERE status = 'cancelled';   -- պատվերները հետ են",
+   "a": [
+    5861578
+   ]
+  },
+  {
+   "t": "Առաքիչների հավելվածը",
+   "topic": "Users & Privileges · դաս 17",
+   "s": "Առաքիչների հավելվածին պետք է միայն կարդալ պատվերները։ Ստեղծիր նրա համար առանձին օգտատեր և տուր միայն անհրաժեշտ իրավունքը։",
+   "q": "Ստեղծիր courier_app օգտատեր, տուր SELECT և INSERT իրավունքներ orders-ի վրա, հետո հետ վերցրու INSERT-ը։ SHOW GRANTS-ի 2-րդ տողում ո՞ր իրավունքն է մնացել։",
+   "learn": "CREATE USER, GRANT, REVOKE, SHOW GRANTS",
+   "h1": "GRANT-ը տալիս է իրավունք, REVOKE-ը՝ հետ է վերցնում։ ON yerevan_food.orders նշանակում է՝ միայն orders աղյուսակի վրա։ SHOW GRANTS-ի առաջին տողը (USAGE) նշանակում է «կարող է միանալ», իսկ երկրորդում իրական իրավունքն է։",
+   "tpl": "DROP USER IF EXISTS 'courier_app'@'localhost';\n\nCREATE ____ 'courier_app'@'localhost' IDENTIFIED BY 'courier123';\n\n_____ SELECT, INSERT ON yerevan_food.orders TO 'courier_app'@'localhost';\n\n______ INSERT ON yerevan_food.orders FROM 'courier_app'@'localhost';\n\nSHOW ______ FOR 'courier_app'@'localhost';",
+   "sql": "DROP USER IF EXISTS 'courier_app'@'localhost';   -- եթե արդեն կա\n\nCREATE USER 'courier_app'@'localhost' IDENTIFIED BY 'courier123';\n\nGRANT SELECT, INSERT ON yerevan_food.orders TO 'courier_app'@'localhost';\n\nREVOKE INSERT ON yerevan_food.orders FROM 'courier_app'@'localhost';   -- INSERT-ը հանում ենք\n\nSHOW GRANTS FOR 'courier_app'@'localhost';   -- 2-րդ տողում մնացած իրավունքն է",
+   "a": [
+    461431749,
+    3289220737,
+    1902415555
+   ]
+  }
+ ]
+};
+window.GAME.hero = function (svg, lvl, n) {
+    const pts = []; for (let i = 0; i < n; i++) { const x = 60 + i * (690 / (n - 1)); const y = 420 - i * 18 + (i % 2 ? -50 : 30); pts.push([Math.round(x), Math.round(y)]); }
+    const path = pts.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
+    const done = pts.slice(0, Math.min(lvl, n - 1) + 1).map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
+    const stops = pts.map((p, i) => { const on = i < lvl; return `<g><circle cx="${p[0]}" cy="${p[1]}" r="${on ? 15 : 12}" fill="${on ? "#52d68a" : i === lvl ? "#e63946" : "#fffaf2"}" stroke="#24160f" stroke-width="3"/><text x="${p[0]}" y="${p[1] + 5}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" font-weight="600" fill="${on ? "#0c3a1f" : i === lvl ? "#fff" : "#24160f"}">${on ? "✓" : i + 1}</text></g>`; }).join("");
+    const sc = pts[Math.min(lvl, n - 1)];
+    svg.innerHTML = `<rect width="800" height="500" fill="#f6c66b"/>
+    <path d="M0 210 L230 70 L330 130 L400 95 L470 140 L520 120 L800 230 L800 500 L0 500Z" fill="#e9a94b"/>
+    <path d="M190 95 L230 70 L268 92 L250 88 L232 100 L214 90Z" fill="#fffaf2"/><path d="M385 104 L400 95 L418 106 L402 104Z" fill="#fffaf2"/>
+    <g fill="#c97b3a">${[[0, 330, 70, 170], [80, 350, 50, 150], [140, 320, 60, 180], [470, 330, 70, 170], [550, 300, 60, 200], [620, 340, 80, 160], [710, 310, 90, 190]].map(b => `<rect x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}"/>`).join("")}</g>
+    <text x="24" y="44" font-family="Noto Sans Armenian,sans-serif" font-weight="800" font-size="24" fill="#24160f">Yerevan Food · երթուղի</text>
+    <path d="${path}" fill="none" stroke="#24160f" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/>
+    <path d="${done}" fill="none" stroke="#e63946" stroke-width="6" stroke-linecap="round"/>
+    ${stops}
+    <g transform="translate(${sc[0] - 22} ${sc[1] - 62})"><rect x="6" y="0" width="30" height="24" rx="3" fill="#e63946"/><text x="21" y="17" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="sans-serif">YF</text><path d="M4 30 h36 l-6 10 h-26z" fill="#24160f"/><circle cx="10" cy="44" r="6" fill="#24160f"/><circle cx="36" cy="44" r="6" fill="#24160f"/></g>`;
+  };
+</script>
+<script src="../assets/engine.js"></script>
+</body>
+</html>

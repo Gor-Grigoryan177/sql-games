@@ -1,0 +1,221 @@
+/* SQL խաղեր — ընդհանուր շարժիչ (engine).
+   Ամեն խաղ սահմանում է window.GAME-ը, իսկ այս ֆայլը կառուցում է էջը։ */
+(function () {
+  const G = window.GAME;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const norm = s => s.toLowerCase().replace(/["'«»`]/g, "").split(/\s+/).filter(Boolean).join(" ");
+  const hash = s => { let h = 5381; for (const ch of norm(s)) h = (Math.imul(h, 33) + ch.charCodeAt(0)) >>> 0; return h; };
+  const ls = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  /* ---------- գործիքը՝ DBeaver կամ SQLyog ---------- */
+  const TOOLS = {
+    dbeaver: {
+      name: "DBeaver",
+      RUN: "Ctrl + Enter (Mac՝ ⌘ + Enter)",
+      RUNALL: "Alt + X (Mac՝ ⌥ + X)",
+      RUNSEL: "ընտրիր տեքստը մկնիկով և սեղմիր Ctrl + Enter (Mac՝ ⌘ + Enter)",
+      PROC: "DBeaver-ում DELIMITER պետք չէ։ Նախ գործարկիր DROP-ը, հետո մկնիկով ընտրիր CREATE PROCEDURE … END; ամբողջ տեքստը և սեղմիր Ctrl + Enter (Mac՝ ⌘ + Enter), վերջում՝ CALL-ը և SELECT-ը։"
+    },
+    sqlyog: {
+      name: "SQLyog",
+      RUN: "F9 (կամ մեկ կանաչ սլաք ▶)",
+      RUNALL: "կրկնակի կանաչ սլաքը ▶▶ (Execute All Queries)",
+      RUNSEL: "ընտրիր տեքստը մկնիկով և սեղմիր Ctrl + F9",
+      PROC: "SQLyog-ում գրիր DELIMITER //, ինչպես դասին։ Կոդը արդեն փոխված է SQLyog-ի համար. գործարկիր ամբողջը կրկնակի կանաչ սլաքով ▶▶։"
+    }
+  };
+  let tool = ls.get("sqlg_tool", "dbeaver");
+  if (!TOOLS[tool]) tool = "dbeaver";
+  const T = () => TOOLS[tool];
+  const tx = s => String(s).replace(/\{(RUN|RUNALL|RUNSEL|PROC|TOOL)\}/g, (_, k) => k === "TOOL" ? T().name : T()[k]);
+  const toYog = sql => sql.replace(/(CREATE PROCEDURE[\s\S]*?\nEND);/g, "DELIMITER //\n$1 //\nDELIMITER ;");
+  const forTool = (task, sql) => (tool === "sqlyog" && task.proc) ? toYog(sql) : sql;
+
+  /* ---------- վիճակը ---------- */
+  const KEY = "sqlg_" + G.id;
+  const N = G.tasks.length;
+  const fresh = () => ({ lvl: 0, h1: [], h2: [], h3: [], wrong: {}, t0: Date.now(), t1: 0, name: "" });
+  let S = Object.assign(fresh(), ls.get(KEY, {}));
+  ["h1", "h2", "h3"].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; });
+  if (typeof S.wrong !== "object" || !S.wrong) S.wrong = {};
+  S.lvl = Math.min(Math.max(+S.lvl || 0, 0), N);
+  const save = () => ls.set(KEY, S);
+  const MAX2 = G.chances.h2, MAX3 = G.chances.h3;
+  const left2 = () => MAX2 - S.h2.length, left3 = () => MAX3 - S.h3.length;
+
+  const scoreOf = i => {
+    let p = 100;
+    if (S.h3.includes(i)) p -= 60; else if (S.h2.includes(i)) p -= 30; else if (S.h1.includes(i)) p -= 10;
+    p -= Math.min((S.wrong[i] || 0) * 5, 20);
+    return Math.max(p, 10);
+  };
+
+  /* ---------- կմախքը ---------- */
+  document.title = G.title;
+  const P = G.palette || {};
+  const root = document.documentElement.style;
+  Object.entries(P).forEach(([k, v]) => root.setProperty("--" + k, v));
+
+  const app = $("app");
+  app.innerHTML = `
+  <div class="wrap bar">
+    <a class="home" href="${G.home || "../index.html"}">← Բոլոր խաղերը</a>
+    <div class="seg" role="group" aria-label="Ծրագիր"><span>Աշխատում եմ</span>
+      <button type="button" data-t="dbeaver">DBeaver</button><button type="button" data-t="sqlyog">SQLyog</button></div>
+  </div>
+  <header class="wrap top">
+    <div>
+      <div class="badge"><b>${esc(G.badge)}</b><i>${esc(G.diffLabel)}</i></div>
+      <h1>${G.titleHTML}</h1>
+      <p class="lead">${esc(G.lead)}</p>
+      <div class="meter" id="meter" aria-label="Առաջընթաց"></div>
+      <div class="small" id="meterTxt"></div>
+    </div>
+    <div class="hero"><svg id="hero" viewBox="0 0 800 500" role="img" aria-label="${esc(G.heroLabel || "Առաջընթացի նկար")}"></svg></div>
+  </header>
+  <main class="wrap main">
+    <section><article class="case" id="case" aria-live="polite"></article></section>
+    <aside class="side">
+      <div class="box"><h3>1. Ներբեռնիր բազան</h3><div class="dl" id="dl"></div></div>
+      <div class="box"><h3 id="stepsTitle"></h3><div id="steps"></div></div>
+      <div class="box"><h3>Հուշումների շանսեր</h3><div id="chances"></div>
+        <p class="small">Շանսերը ամբողջ խաղի համար են։ Նույն առաջադրանքում արդեն բացված հուշումը նորից նայելը շանս չի ծախսում։ Ամեն հուշում և սխալ պատասխան մի քիչ նվազեցնում է միավորները։</p></div>
+      <div class="box"><h3>Բազայի աղյուսակները</h3><div id="schema"></div></div>
+      <button class="reset" id="reset" type="button">Սկսել խաղը նորից</button>
+    </aside>
+  </main>`;
+
+  $("schema").innerHTML = G.schema.map(([n, d, c]) => `<div class="tbl"><strong>${esc(n)}</strong><em>${esc(d)}</em><span>${c.map(esc).join(" · ")}</span></div>`).join("");
+
+  function sideTool() {
+    document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === tool));
+    $("dl").innerHTML = ["dbeaver", "sqlyog"].map(k => {
+      const f = G.files[k];
+      return `<div class="dlc ${k === tool ? "on" : "off"}"><strong>${TOOLS[k].name}-ի համար${k === tool ? " ✓" : ""}</strong>
+        <span class="file">${esc(f.name)}</span>
+        <a class="get" href="${esc(f.href)}" download="${esc(f.name)}">Ներբեռնել</a></div>`;
+    }).join("") + `<p class="small">Ներբեռնիր միայն քո ծրագրի ֆայլը։ ${G.repo ? `Եթե ներբեռնումը չի աշխատում, ֆայլերը կան նաև <a href="${esc(G.repo)}">GitHub-ում</a>։` : ""}</p>`;
+    $("stepsTitle").textContent = "2. Ինչպես սկսել " + T().name + "-ում";
+    $("steps").innerHTML = G.files[tool].steps.map((s, i) => `<div class="step"><b>${i + 1}</b><p>${tx(s)}</p></div>`).join("") +
+      `<p class="small">Ինչ-որ բան փչացրի՞ր։ Նորից գործարկիր ներբեռնված ֆայլը՝ բազան կվերադառնա սկզբնական վիճակին։</p>`;
+  }
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { tool = b.dataset.t; ls.set("sqlg_tool", tool); sideTool(); render(); });
+
+  function chances() {
+    const r = [["Հուշում 1՝ գաղափար", "∞", 0], ["Հուշում 2՝ կիսատ կոդ", left2() + " / " + MAX2, left2() <= 0], ["Հուշում 3՝ պատրաստի պատասխան", left3() + " / " + MAX3, left3() <= 0]];
+    $("chances").innerHTML = r.map(([n, v, z]) => `<div class="ch">${n}<b class="${z ? "zero" : ""}">${v}</b></div>`).join("");
+  }
+  function meter() {
+    $("meter").innerHTML = G.tasks.map((_, i) => `<i class="${i < S.lvl ? "on" : i === S.lvl ? "cur" : ""}"></i>`).join("");
+    $("meterTxt").textContent = S.lvl >= N ? `Բոլոր ${N} առաջադրանքները կատարված են` : `Առաջադրանք ${S.lvl + 1} / ${N}`;
+  }
+  const paint = (s, gaps) => {
+    let h = esc(s).replace(/(--[^\n]*)/g, '<span class="c">$1</span>');
+    if (gaps) h = h.replace(/_{2,}|(?<=[\s(.=>,])_(?=[;\s),])/g, m => `<span class="gap">${m}</span>`);
+    return h;
+  };
+  const fmtTime = ms => { const m = Math.max(1, Math.round(ms / 60000)); const h = Math.floor(m / 60); return h ? `${h} ժ ${m % 60} ր` : `${m} ր`; };
+
+  /* ---------- արդյունքի էկրանը ---------- */
+  function results() {
+    if (!S.t1) { S.t1 = Date.now(); save(); }
+    const pts = G.tasks.map((_, i) => scoreOf(i));
+    const total = pts.reduce((a, b) => a + b, 0), max = N * 100, pct = total / max;
+    const stars = pct >= 0.85 ? 3 : pct >= 0.6 ? 2 : 1;
+    const alone = G.tasks.filter((_, i) => !S.h1.includes(i) && !S.h2.includes(i) && !S.h3.includes(i)).length;
+    const wrongs = Object.values(S.wrong).reduce((a, b) => a + b, 0);
+    const M = ["հունվարի", "փետրվարի", "մարտի", "ապրիլի", "մայիսի", "հունիսի", "հուլիսի", "օգոստոսի", "սեպտեմբերի", "հոկտեմբերի", "նոյեմբերի", "դեկտեմբերի"];
+    const d0 = new Date(S.t1), date = `${d0.getFullYear()} թ. ${M[d0.getMonth()]} ${d0.getDate()}`;
+    $("case").outerHTML = `<article class="cert" id="case" aria-live="polite">
+      <div class="kick">ՎԿԱՅԱԿԱՆ · ${esc(G.badge)}</div>
+      <h2>${esc(G.finale.title)}</h2>
+      <p class="story">${esc(G.finale.text)}</p>
+      <div class="who"><input id="who" placeholder="Գրիր քո անունը" aria-label="Անուն" value="${esc(S.name || "")}"></div>
+      <div class="stars" aria-label="${stars} աստղ 3-ից">${[1, 2, 3].map(n => n <= stars ? "★" : '<span class="off">★</span>').join("")}</div>
+      <div class="kpis">
+        <div class="kpi"><b>${total} / ${max}</b><span>միավոր (${Math.round(pct * 100)}%)</span></div>
+        <div class="kpi"><b>${alone} / ${N}</b><span>լուծված առանց հուշման</span></div>
+        <div class="kpi"><b>${S.h1.length} · ${S.h2.length} · ${S.h3.length}</b><span>հուշում 1 · 2 · 3</span></div>
+        <div class="kpi"><b>${wrongs}</b><span>սխալ պատասխան</span></div>
+        <div class="kpi"><b>${fmtTime(S.t1 - S.t0)}</b><span>ժամանակ</span></div>
+      </div>
+      <div class="rows">${G.tasks.map((t, i) => {
+        const ico = S.h3.includes(i) ? "3" : S.h2.includes(i) ? "2" : S.h1.includes(i) ? "1" : "✓";
+        return `<div class="row"><span class="ico" title="${ico === "✓" ? "առանց հուշման" : "հուշում " + ico}">${ico}</span><span>${i + 1}. ${esc(t.t)} <span class="legend">· ${esc(t.topic)}</span></span><span class="pts">${pts[i]}</span><span class="bar2"><i style="width:${pts[i]}%"></i></span></div>`;
+      }).join("")}</div>
+      <p class="legend">✓ = առանց հուշման, 1/2/3 = օգտագործված ամենամեծ հուշումը։ Միավորներ՝ 100, հուշում 1 −10, հուշում 2 −30, հուշում 3 −60, ամեն սխալ −5 (առավելագույնը −20)։ ${esc(date)}</p>
+      <div class="acts">
+        <button class="btn" type="button" id="cpy">Պատճենել արդյունքը</button>
+        <button class="btn ghost" type="button" id="prn">Տպել / PDF</button>
+        <button class="btn ghost" type="button" id="again">Անցնել նորից</button>
+      </div>
+      <p class="msg" id="cmsg" role="status"></p>
+    </article>`;
+    $("who").oninput = e => { S.name = e.target.value; save(); };
+    $("cpy").onclick = async () => {
+      const txt = `${S.name || "Ուսանող"} — ${G.title}\n${total}/${max} միավոր (${Math.round(pct * 100)}%), ${"★".repeat(stars)}\nԱռանց հուշման՝ ${alone}/${N}, սխալներ՝ ${wrongs}, ժամանակ՝ ${fmtTime(S.t1 - S.t0)}\n${date}`;
+      try { await navigator.clipboard.writeText(txt); $("cmsg").className = "msg good"; $("cmsg").textContent = "Պատճենված է։"; }
+      catch (e) { $("cmsg").className = "msg bad"; $("cmsg").textContent = "Չստացվեց պատճենել. արա սքրինշոթ։"; }
+    };
+    $("prn").onclick = () => { try { window.print(); } catch (e) { $("cmsg").textContent = "Տպելը այստեղ հասանելի չէ. արա սքրինշոթ։"; } };
+    $("again").onclick = () => { S = fresh(); save(); location.reload(); };
+  }
+
+  /* ---------- առաջադրանքը ---------- */
+  function render() {
+    meter(); chances(); save();
+    if (G.hero) { try { G.hero($("hero"), S.lvl, N); } catch (e) {} }
+    if (S.lvl >= N) { results(); return; }
+    if ($("case").classList.contains("cert")) $("case").outerHTML = '<article class="case" id="case" aria-live="polite"></article>';
+    const i = S.lvl, l = G.tasks[i];
+    const tpl = forTool(l, l.tpl), sql = forTool(l, l.sql);
+    let open = 0;
+    $("case").innerHTML = `<div class="lvl">ԱՌԱՋԱԴՐԱՆՔ ${i + 1} / ${N}<span class="topic">${esc(l.topic)}</span></div>
+      <h2>${esc(l.t)}</h2><p class="story">${esc(tx(l.s))}</p><p class="task">${esc(tx(l.q))}</p>
+      <p class="learn">Սովորում ես՝ <b>${esc(l.learn)}</b></p>
+      <p class="learn">Հարցումը գրիր ${T().name}-ում, իսկ ստորև գրիր այն, ինչ ստացար արդյունքում։${l.proc ? " " + esc(T().PROC) : ""}</p>
+      <form class="ans" id="f"><input id="inp" autocomplete="off" placeholder="Պատասխանը՝ թիվ, անուն կամ բառ" aria-label="Պատասխան"><button class="btn" type="submit">Ստուգել</button></form>
+      <div class="msg" id="msg" role="status"></div>
+      <div class="hints"><button class="btn ghost" type="button" id="b1">Հուշում 1՝ գաղափար (∞)</button><button class="btn ghost" type="button" id="b2"></button><button class="btn ghost" type="button" id="b3"></button></div>
+      <div id="w3" class="warn" hidden>Պատրաստի պատասխանների քանակը սահմանափակ է (մնաց ${left3()})։ Վստա՞հ ես, որ ուզում ես օգտագործել այն այստեղ։<br><button class="btn" type="button" id="y3">Այո, բացել պատասխանը</button> <button class="btn ghost" type="button" id="n3">Ոչ, կփորձեմ ինքս</button></div>
+      <div id="h1" class="hint" hidden><h4>Գաղափար</h4>${esc(tx(l.h1))}</div>
+      <div id="h2" class="hint" hidden><button class="copy" type="button" id="cp2">Պատճենել</button><h4>Լրացրու դեղին տեղերը</h4>Պատճենիր ${T().name}, փոխարինիր <code>____</code>-ները ճիշտ բառերով և գործարկիր։<pre>${paint(tpl, 1)}</pre></div>
+      <div id="h3" class="hint" hidden><button class="copy" type="button" id="cp3">Պատճենել</button><h4>Պատրաստի հարցում</h4>Կարդա մեկնաբանությունները (<code>--</code>-ից հետո)՝ հասկանալու համար, ինչ է անում ամեն տողը։<pre>${paint(sql, 0)}</pre></div>`;
+
+    const has = k => S[k].includes(i);
+    const labels = () => {
+      $("b2").textContent = has("h2") ? "Հուշում 2՝ կիսատ կոդ ✓" : `Հուշում 2՝ կիսատ կոդ (մնաց ${left2()})`;
+      $("b3").textContent = has("h3") ? "Հուշում 3՝ պատասխան ✓" : `Հուշում 3՝ պատասխան (մնաց ${left3()})`;
+      $("b2").disabled = !has("h2") && left2() <= 0; $("b3").disabled = !has("h3") && left3() <= 0; chances();
+    };
+    const show = n => { open = Math.max(open, n); $("h" + n).hidden = false; labels(); };
+    if (has("h1")) show(1); if (has("h2")) show(2); if (has("h3")) show(3); labels();
+    $("b1").onclick = () => { if (!has("h1")) { S.h1.push(i); save(); } show(1); };
+    $("b2").onclick = () => { if (!has("h2")) { if (left2() <= 0) return; S.h2.push(i); save(); } show(2); };
+    $("b3").onclick = () => { if (has("h3")) { show(3); return; } if (left3() <= 0) return; $("w3").hidden = false; };
+    $("n3").onclick = () => { $("w3").hidden = true; };
+    $("y3").onclick = () => { if (!has("h3") && left3() > 0) { S.h3.push(i); save(); } $("w3").hidden = true; show(3); };
+    const cp = (id, txt) => { $(id).onclick = async () => { try { await navigator.clipboard.writeText(txt); $(id).textContent = "Պատճենված է"; } catch (e) { $(id).textContent = "Ընտրիր ձեռքով"; } }; };
+    cp("cp2", tpl); cp("cp3", sql);
+    $("f").onsubmit = e => {
+      e.preventDefault(); const v = $("inp").value, m = $("msg");
+      if (!v.trim()) { m.className = "msg bad"; m.textContent = "Նախ գրիր պատասխանը։"; return; }
+      if (/^\s*(select|with|create|explain|call|start|insert|drop|grant|revoke|show|update|delete)\b/i.test(v)) { m.className = "msg bad"; m.textContent = "Սա հարցում է։ Գործարկիր այն " + T().name + "-ում, իսկ այստեղ գրիր միայն արդյունքը։"; return; }
+      if (l.a.includes(hash(v))) {
+        m.className = "msg good"; m.textContent = G.okText || "Ճիշտ է։";
+        setTimeout(() => { S.lvl++; render(); $("case").scrollIntoView({ behavior: "smooth", block: "start" }); }, 900);
+      } else {
+        S.wrong[i] = (S.wrong[i] || 0) + 1; save();
+        m.className = "msg bad";
+        m.textContent = open < 3 ? "Չի համընկնում։ Ստուգիր հարցումը կամ բացիր հուշում (Հուշում 1-ը անսահմանափակ է)։" : "Չի համընկնում։ Համեմատիր քո արդյունքը 3-րդ հուշման հարցման հետ։";
+      }
+    };
+  }
+  $("reset").onclick = () => { S = fresh(); save(); location.reload(); };
+  sideTool();
+  render();
+})();

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<title>SQL դետեկտիվ · Կասկադի կտավը</title>
+<meta name="claude:search" content="Դժվար SQL դետեկտիվ խաղ՝ գտիր Կասկադից գողացված կտավը տասը քայլով, գրելով հարցումներ DBeaver-ում (SQLite) կամ SQLyog-ում (MySQL)։ LIKE, ժամանակային միջակայքեր, NOT EXISTS, HAVING, մի քանի CTE, self-join, RANK window ֆունկցիա և NULL։ Ապացույցների տախտակ, հուշումներ և վկայական, նման SQL Murder Mystery-ին։">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div id="app"><p style="padding:40px;font-family:sans-serif">Բեռնվում է…</p></div>
+<script>
+window.GAME = {
+ "id": "detective2",
+ "title": "SQL դետեկտիվ · Կասկադի կտավը",
+ "search": "Դժվար SQL դետեկտիվ խաղ՝ գտիր Կասկադից գողացված կտավը տասը քայլով, գրելով հարցումներ DBeaver-ում (SQLite) կամ SQLyog-ում (MySQL)։ LIKE, ժամանակային միջակայքեր, NOT EXISTS, HAVING, մի քանի CTE, self-join, RANK window ֆունկցիա և NULL։ Ապացույցների տախտակ, հուշումներ և վկայական, նման SQL Murder Mystery-ին։",
+ "titleHTML": "SQL դետեկտիվ. <span>Կասկադի կտավը</span>",
+ "badge": "ԽԱՂ 3 · ԴԺՎԱՐ · ԴԱՍԵՐ 1.3–1.12",
+ "diffLabel": "★★★ դժվար",
+ "lead": "2026 թ. դեկտեմբերի 10-ին, 18:45-ին Կասկադի թանգարանից անհետացավ «Ararat at Dawn» կտավը։ Վկաների ամեն ցուցմունք մի պայման է։ Միավորիր դրանք SQL-ով, գտիր գողին, հանցակցին, գնորդին և կտավը։",
+ "heroLabel": "Ապացույցների տախտակ, որ լցվում է քննության ընթացքում",
+ "okText": "Ճիշտ է։ Ապացույցը ավելացվեց տախտակին 🔎",
+ "repo": "https://github.com/Gor-Grigoryan177/sql-games/tree/main/db",
+ "chances": {
+  "h2": 4,
+  "h3": 1
+ },
+ "palette": {
+  "bg": "#0f1d1c",
+  "bg2": "#16292a",
+  "card": "#1d3434",
+  "ink": "#eef3ef",
+  "mute": "#a9bdb8",
+  "acc": "#ffd60a",
+  "acc2": "#d62828",
+  "paper": "#f6f3ea",
+  "pink": "#2d4a49"
+ },
+ "files": {
+  "dbeaver": {
+   "name": "sql_detective.db",
+   "href": "../db/sql_detective.db",
+   "steps": [
+    "Ներբեռնիր <code>sql_detective.db</code>-ն։ Սա SQLite ֆայլ է՝ սերվեր պետք չէ։",
+    "DBeaver-ում՝ <kbd>Database</kbd> → <kbd>New Database Connection</kbd> → ընտրիր <b>SQLite</b> → <kbd>Next</kbd>։",
+    "<b>Path</b> դաշտում <kbd>Browse…</kbd> → ընտրիր <code>sql_detective.db</code> → <kbd>Finish</kbd>։ Եթե առաջարկի դրայվեր, սեղմիր <kbd>Download</kbd>։",
+    "Ձախում աջ սեղմիր նոր կապի վրա → <kbd>SQL Editor</kbd> → <kbd>New SQL script</kbd>։ Մեկ հարցում՝ <kbd>{RUN}</kbd>։ DBeaver-ում MySQL ես օգտագործում՝ կարող ես ներբեռնել նաև SQLyog-ի ֆայլը, հարցումները նույնն են։"
+   ]
+  },
+  "sqlyog": {
+   "name": "sql_detective_sqlyog.sql",
+   "href": "../db/sql_detective_sqlyog.sql",
+   "steps": [
+    "Ներբեռնիր <code>sql_detective_sqlyog.sql</code>-ը։ SQLyog-ում միացիր քո MySQL սերվերին (<kbd>Ctrl + M</kbd> → Connect)։",
+    "<kbd>File</kbd> → <kbd>Open SQL Script…</kbd> (<kbd>Ctrl + O</kbd>) → ընտրիր ֆայլը։",
+    "Գործարկիր ամբողջը՝ <kbd>{RUNALL}</kbd>։ Ձախում սեղմիր <kbd>F5</kbd>՝ <code>sql_detective</code> բազան տեսնելու համար։",
+    "Ձախում ընտրիր <code>sql_detective</code>-ը, բացիր նոր Query ներդիր (<kbd>Ctrl + T</kbd>) և գրիր հարցումները։ Մեկ հարցում՝ <kbd>{RUN}</kbd>։"
+   ]
+  }
+ },
+ "schema": [
+  [
+   "people",
+   "մարդիկ",
+   [
+    "id",
+    "name",
+    "phone",
+    "metro_card"
+   ]
+  ],
+  [
+   "incidents",
+   "միջադեպեր",
+   [
+    "id",
+    "event_date",
+    "location",
+    "description"
+   ]
+  ],
+  [
+   "witnesses",
+   "վկաների ցուցմունքներ",
+   [
+    "id",
+    "person_id",
+    "event_date",
+    "statement"
+   ]
+  ],
+  [
+   "staff",
+   "թանգարանի աշխատակիցներ",
+   [
+    "id",
+    "person_id",
+    "role"
+   ]
+  ],
+  [
+   "visits",
+   "սրահների սկաներ",
+   [
+    "id",
+    "person_id",
+    "visit_date",
+    "hall",
+    "entry_time",
+    "exit_time"
+   ]
+  ],
+  [
+   "metro_taps",
+   "մետրոյի հպումներ",
+   [
+    "id",
+    "metro_card",
+    "station",
+    "tap_date",
+    "tap_time"
+   ]
+  ],
+  [
+   "calls",
+   "զանգեր",
+   [
+    "id",
+    "caller_phone",
+    "receiver_phone",
+    "call_date",
+    "call_time",
+    "duration_sec"
+   ]
+  ],
+  [
+   "transfers",
+   "փոխանցումներ",
+   [
+    "id",
+    "from_person_id",
+    "to_person_id",
+    "transfer_date",
+    "amount_amd"
+   ]
+  ],
+  [
+   "storage_rentals",
+   "պահեստային խցիկներ",
+   [
+    "id",
+    "person_id",
+    "unit",
+    "start_date",
+    "end_date (NULL = ակտիվ)"
+   ]
+  ]
+ ],
+ "finale": {
+  "title": "Կտավը գտնված է",
+  "text": "Գողը, հանցակիցը և գնորդը բացահայտված են, իսկ «Ararat at Dawn»-ը վերադարձավ Կասկադ։ Դու բացահայտեցիր ամենադժվար գործը։"
+ },
+ "tasks": [
+  {
+   "t": "Երկու Կասկադ",
+   "topic": "WHERE · LIKE · դաս 3",
+   "s": "2026 թ. դեկտեմբերի 10-ի երեկոյան Կասկադում ինչ-որ բան է պատահել։ Ոստիկանական զեկույցները incidents աղյուսակում են, բայց այդ օրը «Cascade» բառով մեկից ավելի գրառում կա։",
+   "q": "LIKE-ով գտիր 2026-12-10-ի բոլոր միջադեպերը, որոնց location-ում կա «Cascade» բառը։ Ո՞ր սրահից է անհետացել կտավը։",
+   "learn": "LIKE '%…%', մի քանի պայման WHERE-ում",
+   "h1": "% նշանը նշանակում է «ցանկացած տեքստ»։ LIKE '%Cascade%'-ը կգտնի բոլոր տեղերը, որտեղ այդ բառը կա։ Կարդա երկու գրառումն էլ. միայն մեկն է գողության մասին։",
+   "tpl": "SELECT id, location, description\nFROM incidents\nWHERE event_date = '__________'\n  AND location ____ '%_______%';",
+   "sql": "SELECT id, location, description\nFROM incidents\nWHERE event_date = '2026-12-10'\n  AND location LIKE '%Cascade%';   -- % = ցանկացած տեքստ\n-- 2 տող. մեկը կորած շան մասին է, մյուսը՝ կտավի",
+   "a": [
+    26204090,
+    177625,
+    261095130,
+    1003487591,
+    1098640691
+   ]
+  },
+  {
+   "t": "Չորս վկա",
+   "topic": "JOIN · դաս 3",
+   "s": "Զեկույցում ասվում է, որ հարցաքննվել է 4 վկա։ Նրանց ցուցմունքները պարունակում են քննության ամբողջ բանալին՝ ուշադիր կարդա և գրի առ։",
+   "q": "Կարդա 2026-12-10-ի վկաների ցուցմունքները անուններով։ Ո՞ր մետրոյի կայարանն է նշված։",
+   "learn": "INNER JOIN, կարդալ և գրի առնել պայմանները",
+   "h1": "witnesses-ում կա միայն person_id, անունը people-ում է։ Գրի առ 4 պայման՝ ժամ, աշխատակիցներ, այցերի քանակ, մետրո. դրանք պետք են 3–7 առաջադրանքներում։",
+   "tpl": "SELECT people.name, witnesses.statement\nFROM witnesses\nINNER JOIN people ON people.__ = witnesses.________\nWHERE witnesses.event_date = '__________';",
+   "sql": "SELECT people.name, witnesses.statement\nFROM witnesses\nINNER JOIN people ON people.id = witnesses.person_id\nWHERE witnesses.event_date = '2026-12-10';\n-- 4 պայման. 18:45-ին Hall 4-ում, ոչ աշխատակից, 3+ այց 1–9-ը, մետրո 18:55–19:05",
+   "a": [
+    3072107879,
+    1242220991,
+    1482301033,
+    1288392820,
+    695756091
+   ]
+  },
+  {
+   "t": "Ով էր սրահում 18:45-ին",
+   "topic": "Ժամանակային միջակայք · դաս 3–9",
+   "s": "Hall 4-ի սկաները գրանցում է, երբ է մարդը մտել (entry_time) և դուրս եկել (exit_time)։ Ազդանշանը աշխատել է 18:45-ին։ Ուշադիր. ոմանք դուրս են եկել 18:44-ին, ոմանք մտել 18:46-ին։",
+   "q": "Քանի՞ մարդ էր Hall 4-ի ներսում ճիշտ 18:45-ին 2026-12-10-ին։",
+   "learn": "միջակայքի պայման՝ entry ≤ պահը ≤ exit",
+   "h1": "Մարդը ներսում է, եթե մտել է 18:45-ին կամ ավելի շուտ ԵՎ դուրս է եկել 18:45-ին կամ ավելի ուշ։ BETWEEN-ը այստեղ չի օգնի. պետք է երկու համեմատություն տարբեր սյունակների վրա։",
+   "tpl": "SELECT person_id, entry_time, exit_time\nFROM visits\nWHERE visit_date = '2026-12-10'\n  AND hall = '______'\n  AND entry_time __ '18:45'\n  AND exit_time  __ '18:45';",
+   "sql": "SELECT person_id, entry_time, exit_time\nFROM visits\nWHERE visit_date = '2026-12-10'\n  AND hall = 'Hall 4'\n  AND entry_time <= '18:45'   -- մտել է մինչև ազդանշանը\n  AND exit_time  >= '18:45';  -- դուրս է եկել ազդանշանից հետո\n-- հաշվիր տողերը",
+   "a": [
+    177629
+   ]
+  },
+  {
+   "t": "Աշխատակիցները դուրս",
+   "topic": "NOT EXISTS · դաս 6",
+   "s": "Համադրողը վստահեցնում է՝ թանգարանի աշխատակիցներից ոչ ոք չէ։ Աշխատակիցները staff աղյուսակում են (person_id-ով)։",
+   "q": "Նախորդ 8 մարդկանցից քանի՞սն են ՈՉ աշխատակից։",
+   "learn": "NOT EXISTS (correlated subquery)",
+   "h1": "Ամեն այցի համար հարցրու՝ կա՞ staff-ում այդ person_id-ով տող։ Եթե ՉԿԱ, մարդը աշխատակից չէ։ Ներքին հարցման կապը՝ staff.person_id = visits.person_id։",
+   "tpl": "SELECT v.person_id\nFROM visits v\nWHERE v.visit_date = '2026-12-10'\n  AND v.hall = 'Hall 4'\n  AND v.entry_time <= '18:45'\n  AND v.exit_time  >= '18:45'\n  AND ___ ______ (\n      SELECT 1 FROM staff\n      WHERE staff.person_id = v._________\n  );",
+   "sql": "SELECT v.person_id\nFROM visits v\nWHERE v.visit_date = '2026-12-10'\n  AND v.hall = 'Hall 4'\n  AND v.entry_time <= '18:45'\n  AND v.exit_time  >= '18:45'\n  AND NOT EXISTS (                       -- staff-ում չկա\n      SELECT 1 FROM staff\n      WHERE staff.person_id = v.person_id\n  );\n-- հաշվիր տողերը",
+   "a": [
+    177627
+   ]
+  },
+  {
+   "t": "Նախապատրաստական այցերը",
+   "topic": "GROUP BY · HAVING · IN · դաս 4–5",
+   "s": "Այցելուն պնդում է՝ գողը դեկտեմբերի 1-ից 9-ը Hall 4-ում եղել է առնվազն 3 անգամ։ Ուշադիր՝ ոմանք շատ այցեր ունեն այլ սրահներում կամ հենց 10-ին։",
+   "q": "Նախորդ 6 ոչ աշխատակիցներից քանի՞սն են 2026-12-01-ից 2026-12-09 այցելել Hall 4 առնվազն 3 անգամ։",
+   "learn": "ենթահարցում GROUP BY + HAVING-ով IN-ի մեջ",
+   "h1": "Կառուցիր ենթահարցում՝ person_id-ներ, որոնք Hall 4-ում 1–9 դեկտեմբեր ունեն COUNT(*) >= 3 (GROUP BY person_id HAVING …)։ Հետո նախորդ հարցմանն ավելացրու AND v.person_id IN (այդ ենթահարցումը)։",
+   "tpl": "SELECT v.person_id\nFROM visits v\nWHERE v.visit_date = '2026-12-10'\n  AND v.hall = 'Hall 4'\n  AND v.entry_time <= '18:45'\n  AND v.exit_time  >= '18:45'\n  AND NOT EXISTS (SELECT 1 FROM staff WHERE staff.person_id = v.person_id)\n  AND v.person_id __ (\n      SELECT person_id\n      FROM visits\n      WHERE hall = 'Hall 4'\n        AND visit_date _______ '2026-12-01' AND '2026-12-09'\n      GROUP BY _________\n      ______ COUNT(*) >= _\n  );",
+   "sql": "SELECT v.person_id\nFROM visits v\nWHERE v.visit_date = '2026-12-10'\n  AND v.hall = 'Hall 4'\n  AND v.entry_time <= '18:45'\n  AND v.exit_time  >= '18:45'\n  AND NOT EXISTS (SELECT 1 FROM staff WHERE staff.person_id = v.person_id)\n  AND v.person_id IN (                  -- 3+ այց 1–9 դեկտեմբեր\n      SELECT person_id\n      FROM visits\n      WHERE hall = 'Hall 4'\n        AND visit_date BETWEEN '2026-12-01' AND '2026-12-09'\n      GROUP BY person_id\n      HAVING COUNT(*) >= 3\n  );\n-- հաշվիր տողերը",
+   "a": [
+    177624
+   ]
+  },
+  {
+   "t": "Մետրոյի տուրնիկետը",
+   "topic": "JOIN · BETWEEN · դաս 3",
+   "s": "Մետրոյի աշխատակիցը տեսել է նյարդային մարդու 18:55-ից 19:05 Marshal Baghramyan կայարանում։ metro_taps-ում կա միայն քարտի համարը (metro_card), իսկ քարտի տերը people-ում է։",
+   "q": "Քանի՞ մարդ է հպել քարտը Marshal Baghramyan կայարանում 2026-12-10-ին 18:55-ից 19:05։",
+   "learn": "JOIN ոչ թե id-ով, այլ ընդհանուր տեքստային սյունակով",
+   "h1": "Կապը people.metro_card = metro_taps.metro_card է։ Ուշադիր՝ մեկը հպել է 19:07-ին, մեկը՝ այլ կայարանում, մեկը՝ 9-ին։",
+   "tpl": "SELECT people.name, metro_taps.tap_time\nFROM metro_taps\nINNER JOIN people ON people.__________ = metro_taps.__________\nWHERE metro_taps.station = '__________________'\n  AND metro_taps.tap_date = '2026-12-10'\n  AND metro_taps.tap_time _______ '18:55' AND '19:05';",
+   "sql": "SELECT people.name, metro_taps.tap_time\nFROM metro_taps\nINNER JOIN people ON people.metro_card = metro_taps.metro_card   -- քարտ → մարդ\nWHERE metro_taps.station = 'Marshal Baghramyan'\n  AND metro_taps.tap_date = '2026-12-10'\n  AND metro_taps.tap_time BETWEEN '18:55' AND '19:05';\n-- հաշվիր տողերը",
+   "a": [
+    177625
+   ]
+  },
+  {
+   "t": "Գողը",
+   "topic": "CTE (WITH) · դաս 12",
+   "s": "Ունես 4 ցուցակ՝ սրահում 18:45-ին, ոչ աշխատակից, 3+ նախապատրաստական այց, մետրո։ Գողը միակ մարդն է, որ կա չորսում էլ։",
+   "q": "Միավորիր բոլոր պայմանները մեկ հարցման մեջ WITH-ով։ Ո՞վ է գողը։",
+   "learn": "մի քանի CTE մեկ WITH-ում, IN-ով հատում",
+   "h1": "Ամեն պայման դարձրու առանձին CTE՝ in_hall, not_staff, scouts, metro, ամեն մեկը վերադարձնում է person_id-ներ։ Վերջում people-ից թող նրան, ում id-ն կա երեքում էլ (not_staff-ը արդեն in_hall-ից է)։",
+   "tpl": "WITH in_hall AS (\n    SELECT person_id FROM visits\n    WHERE visit_date = '2026-12-10' AND hall = 'Hall 4'\n      AND entry_time <= '18:45' AND exit_time >= '18:45'\n),\nnot_staff AS (\n    SELECT person_id FROM in_hall\n    WHERE ___ ______ (SELECT 1 FROM staff WHERE staff.person_id = in_hall.person_id)\n),\nscouts AS (\n    SELECT person_id FROM visits\n    WHERE hall = 'Hall 4' AND visit_date BETWEEN '2026-12-01' AND '2026-12-09'\n    GROUP BY person_id\n    HAVING ________ >= 3\n),\nmetro AS (\n    SELECT people.id AS person_id\n    FROM metro_taps\n    INNER JOIN people ON people.metro_card = metro_taps.metro_card\n    WHERE station = 'Marshal Baghramyan' AND tap_date = '2026-12-10'\n      AND tap_time BETWEEN '18:55' AND '19:05'\n)\nSELECT name\nFROM people\nWHERE id IN (SELECT person_id FROM _________)\n  AND id IN (SELECT person_id FROM ______)\n  AND id IN (SELECT person_id FROM _____);",
+   "sql": "WITH in_hall AS (                      -- 1) սրահում 18:45-ին\n    SELECT person_id FROM visits\n    WHERE visit_date = '2026-12-10' AND hall = 'Hall 4'\n      AND entry_time <= '18:45' AND exit_time >= '18:45'\n),\nnot_staff AS (                         -- 2) ոչ աշխատակից\n    SELECT person_id FROM in_hall\n    WHERE NOT EXISTS (SELECT 1 FROM staff WHERE staff.person_id = in_hall.person_id)\n),\nscouts AS (                            -- 3) 3+ այց 1–9-ը\n    SELECT person_id FROM visits\n    WHERE hall = 'Hall 4' AND visit_date BETWEEN '2026-12-01' AND '2026-12-09'\n    GROUP BY person_id\n    HAVING COUNT(*) >= 3\n),\nmetro AS (                             -- 4) մետրո 18:55–19:05\n    SELECT people.id AS person_id\n    FROM metro_taps\n    INNER JOIN people ON people.metro_card = metro_taps.metro_card\n    WHERE station = 'Marshal Baghramyan' AND tap_date = '2026-12-10'\n      AND tap_time BETWEEN '18:55' AND '19:05'\n)\nSELECT name\nFROM people\nWHERE id IN (SELECT person_id FROM not_staff)\n  AND id IN (SELECT person_id FROM scouts)\n  AND id IN (SELECT person_id FROM metro);",
+   "a": [
+    3270309760,
+    2090230960,
+    3251074741,
+    1257211696,
+    2137754950
+   ]
+  },
+  {
+   "t": "Զանգը մետրոյից հետո",
+   "topic": "Self-join · դաս 3",
+   "s": "Գողը կտավը իր մոտ չի պահել։ Մետրոյից հետո նա ինչ-որ մեկին զանգել է և երկար խոսել։ Մյուս զանգերը կարճ էին կամ մինչև գողությունը։",
+   "q": "Ո՞ւմ է գողը զանգել 2026-12-10-ին 19:05-ից հետո 60 վայրկյանից երկար։",
+   "learn": "նույն աղյուսակը JOIN-ում երկու անգամ (self-join)",
+   "h1": "people-ը պետք է երկու անգամ՝ զանգողի (caller_phone) և պատասխանողի (receiver_phone) համար, տարբեր կեղծանուններով (thief, helper)։ Ուշադիր՝ գողն ինքը մեկ անգամ ստացող է, ոչ զանգող։",
+   "tpl": "SELECT thief.name, helper.name, calls.call_time, calls.duration_sec\nFROM calls\nINNER JOIN people thief  ON thief.phone  = calls.____________\nINNER JOIN people helper ON helper.phone = calls.______________\nWHERE thief.name = '_____________'\n  AND calls.call_date = '2026-12-10'\n  AND calls.call_time _ '19:05'\n  AND calls.duration_sec _ 60;",
+   "sql": "SELECT thief.name, helper.name, calls.call_time, calls.duration_sec\nFROM calls\nINNER JOIN people thief  ON thief.phone  = calls.caller_phone     -- ով զանգեց\nINNER JOIN people helper ON helper.phone = calls.receiver_phone   -- ում զանգեց\nWHERE thief.name = 'Erik Sahakyan'\n  AND calls.call_date = '2026-12-10'\n  AND calls.call_time > '19:05'\n  AND calls.duration_sec > 60;",
+   "a": [
+    1354136480,
+    2090557819,
+    1875863978,
+    207262275,
+    1843964592
+   ]
+  },
+  {
+   "t": "Գնորդը",
+   "topic": "Window ֆունկցիա · դաս 11",
+   "s": "Հաջորդ երկու օրը (12-11 և 12-12) հանցակցին փող են փոխանցել մի քանի մարդ։ Գնորդը վճարել է մասերով, իսկ մեկ ուրիշը մեկ անգամ մեծ գումար է ուղարկել։ Կա նաև ավելի վաղ փոխանցում՝ ծուղակ։",
+   "q": "Ո՞վ է 2026-12-11-ից 2026-12-12 ընդհանուր առմամբ ամենաշատ գումարը փոխանցել հանցակցին։ Օգտագործիր RANK()։",
+   "learn": "SUM + GROUP BY + RANK() OVER (ORDER BY SUM(…))",
+   "h1": "Ամենամեծ ՄԵԿ փոխանցումը ծուղակ է։ Պետք է ամեն ուղարկողի ԳՈՒՄԱՐԸ՝ GROUP BY ուղարկող, և RANK() OVER (ORDER BY SUM(amount_amd) DESC)։ Window ֆունկցիան կարող է աշխատել ագրեգատի վրա։",
+   "tpl": "SELECT sender.name,\n       SUM(transfers.amount_amd) AS total,\n       ____() OVER (ORDER BY ___(transfers.amount_amd) DESC) AS place\nFROM transfers\nINNER JOIN people sender   ON sender.id   = transfers.______________\nINNER JOIN people receiver ON receiver.id = transfers.____________\nWHERE receiver.name = '_____________'\n  AND transfers.transfer_date BETWEEN '2026-12-11' AND '2026-12-12'\nGROUP BY sender.name\nORDER BY place;",
+   "sql": "SELECT sender.name,\n       SUM(transfers.amount_amd) AS total,\n       RANK() OVER (ORDER BY SUM(transfers.amount_amd) DESC) AS place\nFROM transfers\nINNER JOIN people sender   ON sender.id   = transfers.from_person_id\nINNER JOIN people receiver ON receiver.id = transfers.to_person_id\nWHERE receiver.name = 'Nune Abgaryan'\n  AND transfers.transfer_date BETWEEN '2026-12-11' AND '2026-12-12'\nGROUP BY sender.name\nORDER BY place;   -- 1-ին տեղում ամենամեծ ԸՆԴՀԱՆՈՒՐ գումարն է",
+   "a": [
+    3343524188,
+    273662017,
+    2090787552,
+    3930544037,
+    956081368
+   ]
+  },
+  {
+   "t": "Որտեղ է կտավը",
+   "topic": "NULL · COALESCE · դաս 7",
+   "s": "Գնորդը վարձում է պահեստային խցիկներ։ Հներից մի քանիսը արդեն ավարտվել են (end_date), իսկ ակտիվ վարձակալության end_date-ը NULL է։ Կտավը հենց այնտեղ է։",
+   "q": "Ո՞ր խցիկում է կտավը (գնորդի ակտիվ վարձակալությունը)։ Գրիր խցիկի համարը։",
+   "learn": "IS NULL, COALESCE, JOIN",
+   "h1": "Ակտիվ վարձակալություն = end_date IS NULL։ COALESCE(end_date, 'ակտիվ')-ը NULL-ի փոխարեն ցույց կտա բառը, որ ավելի հեշտ կարդացվի։ Ուշադիր՝ այլ մարդիկ էլ ունեն ակտիվ խցիկներ։",
+   "tpl": "SELECT storage_rentals.unit,\n       storage_rentals.start_date,\n       ________(storage_rentals.end_date, 'ակտիվ') AS status\nFROM storage_rentals\nINNER JOIN people ON people.id = storage_rentals._________\nWHERE people.name = '________________'\n  AND storage_rentals.end_date __ ____;",
+   "sql": "SELECT storage_rentals.unit,\n       storage_rentals.start_date,\n       COALESCE(storage_rentals.end_date, 'ակտիվ') AS status\nFROM storage_rentals\nINNER JOIN people ON people.id = storage_rentals.person_id\nWHERE people.name = 'Ruben Khachikyan'\n  AND storage_rentals.end_date IS NULL;   -- NULL = դեռ ավարտված չէ",
+   "a": [
+    2090046108,
+    193485391,
+    2090031951,
+    2136045468
+   ]
+  }
+ ]
+};
+window.GAME.hero = function (svg, lvl, n) {
+    const clues = ["Սրահը գտնված", "4 վկա", "Սրահում 18:45", "Ոչ աշխատակից", "Նախապատրաստվել է", "Մետրո", "ԳՈՂԸ ԲՌՆՎԱԾ", "Հանցակից", "Գնորդ", "Կտավը գտնված"];
+    const spots = [[70, 100], [250, 80], [430, 105], [610, 85], [100, 250], [290, 235], [480, 250], [130, 395], [330, 385], [540, 395]];
+    const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+    let lines = ""; for (let i = 1; i < Math.min(lvl, n); i++) { const [a, b] = spots[i - 1], [c, d] = spots[i]; lines += `<line x1="${a + 60}" y1="${b - 25}" x2="${c + 60}" y2="${d - 25}" stroke="#d62828" stroke-width="3"/>`; }
+    const notes = spots.slice(0, n).map(([x, y], i) => { const on = i < lvl, r = ((i * 37) % 9) - 4; const fill = i >= 6 ? "#ffb3c7" : "#fff59d"; return `<g transform="rotate(${r} ${x + 60} ${y})" opacity="${on ? 1 : 0.55}"><rect x="${x}" y="${y - 45}" width="120" height="80" fill="${on ? fill : "#cbbfa6"}" rx="2"/><circle cx="${x + 60}" cy="${y - 38}" r="6" fill="#d62828"/><text x="${x + 60}" y="${y + 2}" text-anchor="middle" font-family="Noto Sans Armenian,sans-serif" font-weight="600" font-size="${on ? 14 : 30}" fill="#222">${on ? esc(clues[i]) : "?"}</text></g>`; }).join("");
+    const caught = lvl >= 7;
+    svg.innerHTML = `<rect width="800" height="500" fill="#3a2a1e"/><rect x="8" y="8" width="784" height="484" fill="none" stroke="#5b412c" stroke-width="16"/>
+    <text x="30" y="46" font-family="Noto Sans Armenian,sans-serif" font-weight="800" font-size="22" fill="#f6f3ea" opacity=".85">ԳՈՐԾ № 2 · ԿԱՍԿԱԴ</text>
+    ${lines}
+    <g transform="rotate(3 700 330)"><rect x="640" y="250" width="130" height="150" fill="#f6f3ea"/><rect x="650" y="260" width="110" height="95" fill="#2b2b2b"/>${caught ? '<circle cx="705" cy="295" r="18" fill="#666"/><path d="M672 350 q33 -45 66 0z" fill="#666"/>' : '<text x="705" y="322" text-anchor="middle" font-size="46" fill="#777" font-family="sans-serif">?</text>'}<text x="705" y="385" text-anchor="middle" font-family="Noto Sans Armenian,sans-serif" font-weight="700" font-size="14" fill="${caught ? "#b3261e" : "#333"}">${caught ? "ԲՌՆՎԱԾ Է" : "ԳՈՂ"}</text></g>
+    ${notes}`;
+  };
+</script>
+<script src="../assets/engine.js"></script>
+</body>
+</html>

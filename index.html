@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<title>SQL խաղեր</title>
+<meta name="claude:search" content="Երեք բրաուզերային խաղ MySQL սովորելու համար՝ Yerevan Food (հեշտ), CineYerevan (միջին) և SQL դետեկտիվ (դժվար)։ Հարցումները գրում ես DBeaver-ում կամ SQLyog-ում, պատասխանը մուտքագրում խաղում, ստանում հուշումներ և վկայական։ Թեմաների աղյուսակ ըստ քոլեջի դասերի 1.3–1.18։">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+:root{--bg:#141414;--bg2:#1f1f1f;--card:#262626;--ink:#f7f4ee;--mute:#bdb6aa;--acc:#ffd166;--acc2:#e63946}
+.hd{padding:40px 0 18px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:30px;align-items:center}
+.hd h1{font-size:clamp(38px,6.4vw,64px)}
+.hd h1 span{color:var(--acc)}
+.hd p{color:var(--mute);font-size:18px;max-width:56ch}
+@media(max-width:860px){.hd{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<style>
+.covers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;aspect-ratio:16/10}
+.covers svg{width:100%;height:100%;border-radius:8px;display:block}
+</style>
+<div class="wrap bar">
+  <span class="small">ԵԻՊՔ · Մոդուլ 1 · MySQL</span>
+  <div class="seg" role="group" aria-label="Ծրագիր"><span>Աշխատում եմ</span>
+    <button type="button" data-t="dbeaver">DBeaver</button><button type="button" data-t="sqlyog">SQLyog</button></div>
+</div>
+<header class="wrap hd">
+  <div>
+    <h1>SQL <span>խաղեր</span></h1>
+    <p>Երեք խաղ MySQL-ի համար՝ հեշտից դժվար։ Ներբեռնում ես բազան, գրում հարցումները DBeaver-ում կամ SQLyog-ում, իսկ պատասխանը մուտքագրում ես խաղում։ Ամեն առաջադրանք կապված է մեր քոլեջի դասերից մեկի հետ (1.3–1.18)։</p>
+  </div>
+  <div class="covers" aria-hidden="true">
+    <svg viewBox="0 0 200 320"><rect width="200" height="320" fill="#f6c66b"/><path d="M0 120 L70 50 L110 80 L140 60 L200 120 V320 H0Z" fill="#e9a94b"/><path d="M58 62 L70 50 L82 62Z" fill="#fffaf2"/><path d="M30 280 L70 230 L110 250 L150 190 L175 150" fill="none" stroke="#24160f" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round"/><circle cx="30" cy="280" r="9" fill="#52d68a" stroke="#24160f" stroke-width="3"/><circle cx="110" cy="250" r="9" fill="#e63946" stroke="#24160f" stroke-width="3"/><circle cx="175" cy="150" r="9" fill="#fffaf2" stroke="#24160f" stroke-width="3"/><text x="100" y="40" text-anchor="middle" font-family="Noto Sans Armenian,sans-serif" font-weight="800" font-size="20" fill="#24160f">Yerevan Food</text></svg>
+    <svg viewBox="0 0 200 320"><rect width="200" height="320" fill="#33121b"/><rect x="20" y="40" width="160" height="90" rx="4" fill="#fff4f0"/><text x="100" y="92" text-anchor="middle" font-family="Noto Sans Armenian,sans-serif" font-weight="800" font-size="20" fill="#22090f">CineYerevan</text><g fill="#ffd166">
+      <rect x="20" y="170" width="34" height="28" rx="6"/><rect x="62" y="170" width="34" height="28" rx="6"/><rect x="104" y="170" width="34" height="28" rx="6" fill="#5c2432"/><rect x="146" y="170" width="34" height="28" rx="6" fill="#5c2432"/>
+      <rect x="40" y="215" width="34" height="28" rx="6"/><rect x="82" y="215" width="34" height="28" rx="6" fill="#5c2432"/><rect x="124" y="215" width="34" height="28" rx="6" fill="#5c2432"/></g></svg>
+    <svg viewBox="0 0 200 320"><rect width="200" height="320" fill="#3a2a1e"/><rect x="6" y="6" width="188" height="308" fill="none" stroke="#5b412c" stroke-width="10"/><g transform="rotate(-4 60 90)"><rect x="25" y="60" width="70" height="55" fill="#fff59d"/><circle cx="60" cy="66" r="4" fill="#d62828"/></g><g transform="rotate(5 140 150)"><rect x="105" y="120" width="70" height="55" fill="#ffb3c7"/><circle cx="140" cy="126" r="4" fill="#d62828"/></g><g transform="rotate(-2 70 230)"><rect x="35" y="200" width="70" height="55" fill="#fff59d"/><circle cx="70" cy="206" r="4" fill="#d62828"/></g><path d="M60 66 L140 126 L70 206" fill="none" stroke="#d62828" stroke-width="2.5"/><text x="100" y="292" text-anchor="middle" font-family="Noto Sans Armenian,sans-serif" font-weight="800" font-size="20" fill="#f6f3ea">Դետեկտիվ</text></svg>
+  </div>
+</header>
+
+<style>
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:18px 0 10px}
+@media(max-width:900px){.games{grid-template-columns:1fr}}
+.g{border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:10px;color:#22160f;text-decoration:none;border-top:8px solid}
+.g h2{font-size:26px}
+.g .lv{font:600 13px "JetBrains Mono",monospace}
+.g p{margin:0;font-size:15px}
+.g .go{margin-top:auto;align-self:flex-start;background:#22160f;color:#fff;border-radius:4px;padding:10px 16px;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+.g .meta{font-size:13px;color:#5b4a3d}
+.g.yf{background:#fffaf2;border-color:#ffb703}.g.cn{background:#fff6f4;border-color:#e63946}.g.dt{background:#f6f3ea;border-color:#1d3434}
+.g:hover .go{text-decoration:underline}
+</style>
+<main class="wrap">
+  <section class="games">
+    <a class="g yf" href="yerevan-food/index.html"><span class="lv">ԽԱՂ 1 · ★☆☆ ՀԵՇՏ</span><h2>Yerevan Food</h2><p>Սննդի առաքման ծառայություն։ Ամեն առաջադրանքը մեկ թեմա է՝ JOIN-ից մինչև օգտատերերի իրավունքներ։</p><span class="meta">14 առաջադրանք · 6 կիսատ կոդ · 2 պատասխան</span><span class="go">Խաղալ</span></a>
+    <a class="g cn" href="cinema/index.html"><span class="lv">ԽԱՂ 2 · ★★☆ ՄԻՋԻՆ</span><h2>CineYerevan</h2><p>Կինոթատրոն։ Ամեն առաջադրանքում մի քանի թեմա միասին՝ HAVING-ում ենթահարցում, DENSE_RANK, SAVEPOINT, համակցված ինդեքս։</p><span class="meta">14 առաջադրանք · 5 կիսատ կոդ · 2 պատասխան</span><span class="go">Խաղալ</span></a>
+    <a class="g dt" href="detective/index.html"><span class="lv">ԽԱՂ 3 · ★★★ ԴԺՎԱՐ</span><h2>SQL դետեկտիվ</h2><p>Կասկադից գողացել են կտավը։ Վկաների ցուցմունքները պայմաններ են. միավորիր դրանք, գտիր գողին, հանցակցին, գնորդին։</p><span class="meta">10 քայլ · 4 կիսատ կոդ · 1 պատասխան</span><span class="go">Խաղալ</span></a>
+  </section>
+
+<style>
+.how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:26px 0}
+@media(max-width:900px){.how{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.how div{background:var(--bg2);border-radius:8px;padding:16px}
+.how b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--acc);color:#1b120c;font:700 15px "JetBrains Mono",monospace;margin-bottom:8px}
+.how p{margin:0;font-size:15px;color:var(--ink)}
+h2.sec{font-size:30px;margin:40px 0 6px}
+p.sub{color:var(--mute);margin:0 0 16px;max-width:70ch}
+</style>
+  <h2 class="sec">Ինչպես խաղալ</h2>
+  <div class="how">
+    <div><b>1</b><p>Վերևում ընտրիր քո ծրագիրը՝ <span id="tn">DBeaver</span>։ Խաղը ցույց կտա ճիշտ կոճակները և ճիշտ ֆայլը։</p></div>
+    <div><b>2</b><p>Խաղում ներբեռնիր բազայի ֆայլը և գործարկիր այն քո ծրագրում։</p></div>
+    <div><b>3</b><p>Կարդա առաջադրանքը, գրիր SQL հարցումը, իսկ արդյունքը (թիվ, անուն, բառ) մուտքագրիր խաղում։</p></div>
+    <div><b>4</b><p>Վերջում ստանում ես վկայական՝ միավորներով, աստղերով և ժամանակով։ Արա սքրինշոթ և ցույց տուր դասախոսին։</p></div>
+  </div>
+
+<style>
+.cov{width:100%;border-collapse:collapse;font-size:15px;background:var(--bg2);border-radius:8px;overflow:hidden}
+.cov th,.cov td{padding:10px 12px;border-bottom:1px solid #333;text-align:left}
+.cov th{font-size:13px;color:var(--mute);font-weight:600}
+.cov td.y{color:#52d68a;font-weight:800;text-align:center}.cov td.n{color:#555;text-align:center}
+.cov th.c{text-align:center}
+.foot{padding:40px 0 50px;color:var(--mute);font-size:14px}
+</style>
+  <h2 class="sec">Ինչ թեմաներ կան որ խաղում</h2>
+  <p class="sub">Աղյուսակը համապատասխանում է մեր դասընթացի «Մոդուլ 1»-ի դասերին։</p>
+  <div class="scroll">
+  <table class="cov stack">
+    <thead><tr><th>Դաս</th><th>Թեմա</th><th class="c">Yerevan Food</th><th class="c">CineYerevan</th><th class="c">Դետեկտիվ</th></tr></thead>
+    <tbody id="cov"></tbody>
+  </table>
+  </div>
+  <p class="foot">Նախագիծը ստեղծել է Գոռ Գրիգորյանը (ԵԻՊՔ) Claude AI-ի օգնությամբ։ Բոլոր պատասխանները ստուգված են իրական MySQL սերվերի վրա, դետեկտիվը՝ նաև SQLite-ում։</p>
+</main>
+
+<script>
+{
+  const rows = [
+    ["1.3", "JOIN, LEFT JOIN, self-join", 1, 1, 1],
+    ["1.4", "GROUP BY, COUNT, SUM, AVG, HAVING", 1, 1, 1],
+    ["1.5", "Ենթահարցումներ", 1, 1, 1],
+    ["1.6", "EXISTS, NOT EXISTS", 1, 1, 1],
+    ["1.7", "CASE, NULL, COALESCE", 1, 1, 1],
+    ["1.8", "UNION, UNION ALL", 1, 1, 0],
+    ["1.9", "Ամսաթվեր և ժամանակ", 1, 1, 0],
+    ["1.10", "VIEW", 1, 1, 0],
+    ["1.11", "Window ֆունկցիաներ", 1, 1, 1],
+    ["1.12", "CTE (WITH)", 0, 1, 1],
+    ["1.13", "Stored Procedures", 1, 1, 0],
+    ["1.14", "Triggers", 1, 1, 0],
+    ["1.15", "Transactions, SAVEPOINT", 1, 1, 0],
+    ["1.16", "Ինդեքսներ, EXPLAIN", 1, 1, 0],
+    ["1.18", "Users & Privileges", 1, 1, 0]
+  ];
+  const c = v => v ? '<td class="y">✓</td>' : '<td class="n">—</td>';
+  document.getElementById("cov").innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td>${c(r[2])}${c(r[3])}${c(r[4])}</tr>`).join("");
+  let tool = "dbeaver"; try { tool = JSON.parse(localStorage.getItem("sqlg_tool")) || "dbeaver"; } catch (e) {}
+  const set = t => { tool = t; try { localStorage.setItem("sqlg_tool", JSON.stringify(t)); } catch (e) {} document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t)); document.getElementById("tn").textContent = t === "sqlyog" ? "SQLyog" : "DBeaver"; };
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => set(b.dataset.t));
+  set(tool);
+}
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</body>
+</html>
