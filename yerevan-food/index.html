@@ -310,8 +310,8 @@ window.GAME = {
    "q": "Ստեղծիր courier_app օգտատեր, տուր SELECT և INSERT իրավունքներ orders-ի վրա, հետո հետ վերցրու INSERT-ը։ SHOW GRANTS-ի 2-րդ տողում ո՞ր իրավունքն է մնացել։",
    "learn": "CREATE USER, GRANT, REVOKE, SHOW GRANTS",
    "h1": "GRANT-ը տալիս է իրավունք, REVOKE-ը՝ հետ է վերցնում։ ON yerevan_food.orders նշանակում է՝ միայն orders աղյուսակի վրա։ SHOW GRANTS-ի առաջին տողը (USAGE) նշանակում է «կարող է միանալ», իսկ երկրորդում իրական իրավունքն է։",
-   "tpl": "DROP USER IF EXISTS 'courier_app'@'localhost';\n\nCREATE ____ 'courier_app'@'localhost' IDENTIFIED BY 'courier123';\n\n_____ SELECT, INSERT ON yerevan_food.orders TO 'courier_app'@'localhost';\n\n______ INSERT ON yerevan_food.orders FROM 'courier_app'@'localhost';\n\nSHOW ______ FOR 'courier_app'@'localhost';",
-   "sql": "DROP USER IF EXISTS 'courier_app'@'localhost';   -- եթե արդեն կա\n\nCREATE USER 'courier_app'@'localhost' IDENTIFIED BY 'courier123';\n\nGRANT SELECT, INSERT ON yerevan_food.orders TO 'courier_app'@'localhost';\n\nREVOKE INSERT ON yerevan_food.orders FROM 'courier_app'@'localhost';   -- INSERT-ը հանում ենք\n\nSHOW GRANTS FOR 'courier_app'@'localhost';   -- 2-րդ տողում մնացած իրավունքն է",
+   "tpl": "DROP USER IF EXISTS 'courier_app'@'localhost';\n\nCREATE ____ 'courier_app'@'localhost' IDENTIFIED BY 'Courier_123!';\n\n_____ SELECT, INSERT ON yerevan_food.orders TO 'courier_app'@'localhost';\n\n______ INSERT ON yerevan_food.orders FROM 'courier_app'@'localhost';\n\nSHOW ______ FOR 'courier_app'@'localhost';",
+   "sql": "DROP USER IF EXISTS 'courier_app'@'localhost';   -- եթե արդեն կա\n\nCREATE USER 'courier_app'@'localhost' IDENTIFIED BY 'Courier_123!';\n\nGRANT SELECT, INSERT ON yerevan_food.orders TO 'courier_app'@'localhost';\n\nREVOKE INSERT ON yerevan_food.orders FROM 'courier_app'@'localhost';   -- INSERT-ը հանում ենք\n\nSHOW GRANTS FOR 'courier_app'@'localhost';   -- 2-րդ տողում մնացած իրավունքն է",
    "a": [
     461431749,
     3289220737,
