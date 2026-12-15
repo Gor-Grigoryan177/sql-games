@@ -204,7 +204,7 @@
     $("f").onsubmit = e => {
       e.preventDefault(); const v = $("inp").value, m = $("msg");
       if (!v.trim()) { m.className = "msg bad"; m.textContent = "Նախ գրիր պատասխանը։"; return; }
-      if (/^\s*(select|with|create|explain|call|start|insert|drop|grant|revoke|show|update|delete)\b/i.test(v)) { m.className = "msg bad"; m.textContent = "Սա հարցում է։ Գործարկիր այն " + T().name + "-ում, իսկ այստեղ գրիր միայն արդյունքը։"; return; }
+      if (/^\s*(select|with|create|explain|call|start|insert|drop|grant|revoke|show|update|delete)\b(\s+\S+){2,}/i.test(v)) { m.className = "msg bad"; m.textContent = "Սա հարցում է։ Գործարկիր այն " + T().name + "-ում, իսկ այստեղ գրիր միայն արդյունքը։"; return; }
       if (l.a.includes(hash(v))) {
         m.className = "msg good"; m.textContent = G.okText || "Ճիշտ է։";
         setTimeout(() => { S.lvl++; render(); $("case").scrollIntoView({ behavior: "smooth", block: "start" }); }, 900);
