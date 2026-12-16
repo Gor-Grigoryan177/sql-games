@@ -38,14 +38,32 @@
   /* ---------- վիճակը ---------- */
   const KEY = "sqlg_" + G.id;
   const N = G.tasks.length;
-  const fresh = () => ({ lvl: 0, h1: [], h2: [], h3: [], wrong: {}, t0: Date.now(), t1: 0, name: "" });
+  const fresh = () => ({ lvl: 0, h1: [], h2: [], h3: [], wrong: {}, away: {}, awayMs: {}, t0: Date.now(), t1: 0, name: "" });
   let S = Object.assign(fresh(), ls.get(KEY, {}));
   ["h1", "h2", "h3"].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; });
-  if (typeof S.wrong !== "object" || !S.wrong) S.wrong = {};
+  ["wrong", "away", "awayMs"].forEach(k => { if (typeof S[k] !== "object" || !S[k]) S[k] = {}; });
   S.lvl = Math.min(Math.max(+S.lvl || 0, 0), N);
   const save = () => ls.set(KEY, S);
   const MAX2 = G.chances.h2, MAX3 = G.chances.h3;
   const left2 = () => MAX2 - S.h2.length, left3 = () => MAX3 - S.h3.length;
+
+  /* ---------- էջից դուրս գալը (այլ ներդիր, ծալված պատուհան) ---------- */
+  const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+  const fmtAway = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${s} վ` : `${Math.floor(s / 60)} ր ${s % 60} վ`; };
+  const awayNote = () => {
+    const n = sum(S.away);
+    return "⚠ Այլ ներդիր (tab) անցնելը գրանցվում է և երևում է վկայականում։ " + T().name + "-ը պահիր կողքի պատուհանում։" +
+      (n ? ` Մինչ այժմ՝ ${n} անգամ (${fmtAway(sum(S.awayMs))})։` : "");
+  };
+  let goneAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { if (S.lvl < N && !goneAt) goneAt = Date.now(); return; }
+    if (!goneAt) return;
+    const ms = Date.now() - goneAt; goneAt = 0;
+    if (ms < 1500 || S.lvl >= N) return;
+    const i = S.lvl; S.away[i] = (S.away[i] || 0) + 1; S.awayMs[i] = (S.awayMs[i] || 0) + ms; save();
+    const el = $("awaynote"); if (el) el.textContent = awayNote();
+  });
 
   const scoreOf = i => {
     let p = 100;
@@ -142,12 +160,13 @@
         <div class="kpi"><b>${S.h1.length} · ${S.h2.length} · ${S.h3.length}</b><span>հուշում 1 · 2 · 3</span></div>
         <div class="kpi"><b>${wrongs}</b><span>սխալ պատասխան</span></div>
         <div class="kpi"><b>${fmtTime(S.t1 - S.t0)}</b><span>ժամանակ</span></div>
+        <div class="kpi${sum(S.away) ? " alert" : ""}"><b>${sum(S.away)}</b><span>անգամ դուրս է եկել էջից (${fmtAway(sum(S.awayMs))})</span></div>
       </div>
       <div class="rows">${G.tasks.map((t, i) => {
         const ico = S.h3.includes(i) ? "3" : S.h2.includes(i) ? "2" : S.h1.includes(i) ? "1" : "✓";
-        return `<div class="row"><span class="ico" title="${ico === "✓" ? "առանց հուշման" : "հուշում " + ico}">${ico}</span><span>${i + 1}. ${esc(t.t)} <span class="legend">· ${esc(t.topic)}</span></span><span class="pts">${pts[i]}</span><span class="bar2"><i style="width:${pts[i]}%"></i></span></div>`;
+        return `<div class="row"><span class="ico" title="${ico === "✓" ? "առանց հուշման" : "հուշում " + ico}">${ico}</span><span>${i + 1}. ${esc(t.t)} <span class="legend">· ${esc(t.topic)}</span>${S.away[i] ? ` <span class="awayx" title="էջից դուրս ${fmtAway(S.awayMs[i] || 0)}">↗ ${S.away[i]}</span>` : ""}</span><span class="pts">${pts[i]}</span><span class="bar2"><i style="width:${pts[i]}%"></i></span></div>`;
       }).join("")}</div>
-      <p class="legend">✓ = առանց հուշման, 1/2/3 = օգտագործված ամենամեծ հուշումը։ Միավորներ՝ 100, հուշում 1 −10, հուշում 2 −30, հուշում 3 −60, ամեն սխալ −5 (առավելագույնը −20)։ ${esc(date)}</p>
+      <p class="legend">✓ = առանց հուշման, 1/2/3 = օգտագործված ամենամեծ հուշումը։ Միավորներ՝ 100, հուշում 1 −10, հուշում 2 −30, հուշում 3 −60, ամեն սխալ −5 (առավելագույնը −20)։ ↗ = քանի անգամ է խաղացողը անցել այլ ներդիր կամ ծալել պատուհանը այդ առաջադրանքի ժամանակ։ ${esc(date)}</p>
       <div class="acts">
         <button class="btn" type="button" id="cpy">Պատճենել արդյունքը</button>
         <button class="btn ghost" type="button" id="prn">Տպել / PDF</button>
@@ -157,7 +176,7 @@
     </article>`;
     $("who").oninput = e => { S.name = e.target.value; save(); };
     $("cpy").onclick = async () => {
-      const txt = `${S.name || "Ուսանող"} — ${G.title}\n${total}/${max} միավոր (${Math.round(pct * 100)}%), ${"★".repeat(stars)}\nԱռանց հուշման՝ ${alone}/${N}, սխալներ՝ ${wrongs}, ժամանակ՝ ${fmtTime(S.t1 - S.t0)}\n${date}`;
+      const txt = `${S.name || "Ուսանող"} — ${G.title}\n${total}/${max} միավոր (${Math.round(pct * 100)}%), ${"★".repeat(stars)}\nԱռանց հուշման՝ ${alone}/${N}, սխալներ՝ ${wrongs}, ժամանակ՝ ${fmtTime(S.t1 - S.t0)}\nԷջից դուրս՝ ${sum(S.away)} անգամ (${fmtAway(sum(S.awayMs))})\n${date}`;
       try { await navigator.clipboard.writeText(txt); $("cmsg").className = "msg good"; $("cmsg").textContent = "Պատճենված է։"; }
       catch (e) { $("cmsg").className = "msg bad"; $("cmsg").textContent = "Չստացվեց պատճենել. արա սքրինշոթ։"; }
     };
@@ -180,6 +199,7 @@
       <p class="learn">Հարցումը գրիր ${T().name}-ում, իսկ ստորև գրիր այն, ինչ ստացար արդյունքում։${l.proc ? " " + esc(T().PROC) : ""}</p>
       <form class="ans" id="f"><input id="inp" autocomplete="off" placeholder="Պատասխանը՝ թիվ, անուն կամ բառ" aria-label="Պատասխան"><button class="btn" type="submit">Ստուգել</button></form>
       <div class="msg" id="msg" role="status"></div>
+      <p class="learn awaynote" id="awaynote">${esc(awayNote())}</p>
       <div class="hints"><button class="btn ghost" type="button" id="b1">Հուշում 1՝ գաղափար (∞)</button><button class="btn ghost" type="button" id="b2"></button><button class="btn ghost" type="button" id="b3"></button></div>
       <div id="w3" class="warn" hidden>Պատրաստի պատասխանների քանակը սահմանափակ է (մնաց ${left3()})։ Վստա՞հ ես, որ ուզում ես օգտագործել այն այստեղ։<br><button class="btn" type="button" id="y3">Այո, բացել պատասխանը</button> <button class="btn ghost" type="button" id="n3">Ոչ, կփորձեմ ինքս</button></div>
       <div id="h1" class="hint" hidden><h4>Գաղափար</h4>${esc(tx(l.h1))}</div>
