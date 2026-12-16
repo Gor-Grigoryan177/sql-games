@@ -55,6 +55,21 @@
     return "⚠ Այլ ներդիր (tab) անցնելը գրանցվում է և երևում է վկայականում։ " + T().name + "-ը պահիր կողքի պատուհանում։" +
       (n ? ` Մինչ այժմ՝ ${n} անգամ (${fmtAway(sum(S.awayMs))})։` : "");
   };
+  /* ---------- ուսանողը և ուղարկելը ուսուցչին ---------- */
+  const CFG = window.SQLG_CFG || {};
+  const ONLINE = !!(CFG.url && CFG.key);
+  const ST_KEY = "sqlg_student";
+  let ME = Object.assign({ name: "", group: "" }, ls.get(ST_KEY, {}));
+  if (!ME.name && S.name) ME.name = S.name;
+  const saveMe = () => ls.set(ST_KEY, ME);
+  const meOk = () => ME.name.trim().length >= 2 && ME.group.trim().length >= 1;
+  const send = async payload => {
+    const h = { "Content-Type": "application/json", apikey: CFG.key, Prefer: "return=minimal" };
+    if (/^eyJ/.test(CFG.key)) h.Authorization = "Bearer " + CFG.key;
+    const r = await fetch(CFG.url.replace(/\/$/, "") + "/rest/v1/results", { method: "POST", headers: h, body: JSON.stringify(payload) });
+    if (!r.ok) throw new Error(r.status + " " + (await r.text()).slice(0, 200));
+  };
+
   let goneAt = 0;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { if (S.lvl < N && !goneAt) goneAt = Date.now(); return; }
@@ -152,7 +167,7 @@
       <div class="kick">ՎԿԱՅԱԿԱՆ · ${esc(G.badge)}</div>
       <h2>${esc(G.finale.title)}</h2>
       <p class="story">${esc(G.finale.text)}</p>
-      <div class="who"><input id="who" placeholder="Գրիր քո անունը" aria-label="Անուն" value="${esc(S.name || "")}"></div>
+      <div class="who"><input id="who" placeholder="Անուն Ազգանուն" aria-label="Անուն" value="${esc(ME.name)}">${ONLINE ? `<input id="grp" class="grp" placeholder="Խումբ (օր.՝ PWA-2)" aria-label="Խումբ" value="${esc(ME.group)}">` : ""}</div>
       <div class="stars" aria-label="${stars} աստղ 3-ից">${[1, 2, 3].map(n => n <= stars ? "★" : '<span class="off">★</span>').join("")}</div>
       <div class="kpis">
         <div class="kpi"><b>${total} / ${max}</b><span>միավոր (${Math.round(pct * 100)}%)</span></div>
@@ -173,10 +188,35 @@
         <button class="btn ghost" type="button" id="again">Անցնել նորից</button>
       </div>
       <p class="msg" id="cmsg" role="status"></p>
+      ${ONLINE ? '<div class="sendbox"><p class="msg" id="smsg" role="status"></p><button class="btn" type="button" id="snd" hidden>Ուղարկել ուսուցչին</button></div>' : ""}
     </article>`;
-    $("who").oninput = e => { S.name = e.target.value; save(); };
+    $("who").oninput = e => { ME.name = e.target.value; S.name = ME.name; saveMe(); save(); sendState(); };
+    if (ONLINE) $("grp").oninput = e => { ME.group = e.target.value.trim(); saveMe(); sendState(); };
+    const payload = () => ({
+      game: G.id, student: ME.name.trim().slice(0, 60), group_code: ME.group.trim().slice(0, 20), tool,
+      score: total, max_score: max, stars, alone, h1: S.h1.length, h2: S.h2.length, h3: S.h3.length, wrongs,
+      away_count: sum(S.away), away_ms: sum(S.awayMs), duration_ms: Math.max(0, S.t1 - S.t0),
+      tasks: G.tasks.map((t, i) => ({ n: i + 1, t: t.t, pts: pts[i], hint: S.h3.includes(i) ? 3 : S.h2.includes(i) ? 2 : S.h1.includes(i) ? 1 : 0, wrong: S.wrong[i] || 0, away: S.away[i] || 0, away_ms: S.awayMs[i] || 0 }))
+    });
+    let busy = false;
+    function sendState() {
+      if (!ONLINE) return;
+      const m = $("smsg"), b = $("snd");
+      if (S.sent) { m.className = "msg good"; m.textContent = "✓ Արդյունքն ուղարկված է ուսուցչին" + (S.sentAs ? ` (${S.sentAs})` : "") + "։"; b.hidden = true; return; }
+      if (!meOk()) { m.className = "msg bad"; m.textContent = "Գրիր անունդ և խումբը, որ արդյունքը գնա ուսուցչին։"; b.hidden = false; b.disabled = true; return; }
+      b.hidden = false; b.disabled = busy;
+      if (!busy && !m.textContent.startsWith("Չհաջողվեց")) { m.className = "msg"; m.textContent = ""; }
+    }
+    async function doSend() {
+      if (!ONLINE || S.sent || busy || !meOk()) return sendState();
+      busy = true; $("smsg").className = "msg"; $("smsg").textContent = "Ուղարկվում է…"; sendState();
+      try { await send(payload()); S.sent = true; S.sentAs = `${ME.name.trim()}, ${ME.group.trim()}`; save(); }
+      catch (e) { $("smsg").className = "msg bad"; $("smsg").textContent = "Չհաջողվեց ուղարկել (ստուգիր ինտերնետը) և փորձիր նորից։"; console.warn(e); }
+      busy = false; sendState();
+    }
+    if (ONLINE) { $("snd").onclick = doSend; sendState(); if (meOk() && !S.sent) doSend(); }
     $("cpy").onclick = async () => {
-      const txt = `${S.name || "Ուսանող"} — ${G.title}\n${total}/${max} միավոր (${Math.round(pct * 100)}%), ${"★".repeat(stars)}\nԱռանց հուշման՝ ${alone}/${N}, սխալներ՝ ${wrongs}, ժամանակ՝ ${fmtTime(S.t1 - S.t0)}\nԷջից դուրս՝ ${sum(S.away)} անգամ (${fmtAway(sum(S.awayMs))})\n${date}`;
+      const txt = `${ME.name || "Ուսանող"}${ME.group ? " (" + ME.group + ")" : ""} — ${G.title}\n${total}/${max} միավոր (${Math.round(pct * 100)}%), ${"★".repeat(stars)}\nԱռանց հուշման՝ ${alone}/${N}, սխալներ՝ ${wrongs}, ժամանակ՝ ${fmtTime(S.t1 - S.t0)}\nԷջից դուրս՝ ${sum(S.away)} անգամ (${fmtAway(sum(S.awayMs))})\n${date}`;
       try { await navigator.clipboard.writeText(txt); $("cmsg").className = "msg good"; $("cmsg").textContent = "Պատճենված է։"; }
       catch (e) { $("cmsg").className = "msg bad"; $("cmsg").textContent = "Չստացվեց պատճենել. արա սքրինշոթ։"; }
     };
@@ -193,7 +233,9 @@
     const i = S.lvl, l = G.tasks[i];
     const tpl = forTool(l, l.tpl), sql = forTool(l, l.sql);
     let open = 0;
-    $("case").innerHTML = `<div class="lvl">ԱՌԱՋԱԴՐԱՆՔ ${i + 1} / ${N}<span class="topic">${esc(l.topic)}</span></div>
+    const idCard = ONLINE && !meOk() ? `<form class="idcard" id="idf"><b>Ով ես դու։</b> Անունդ և խումբդ պետք են, որ խաղի վերջում արդյունքը ինքնաբերաբար գնա ուսուցչին։
+      <div class="idrow"><input id="idn" placeholder="Անուն Ազգանուն" aria-label="Անուն" value="${esc(ME.name)}"><input id="idg" placeholder="Խումբ (օր.՝ PWA-2)" aria-label="Խումբ" value="${esc(ME.group)}"><button class="btn" type="submit">Պահպանել</button></div><p class="msg" id="idm"></p></form>` : (ONLINE ? `<p class="iam">👤 ${esc(ME.name)} · ${esc(ME.group)} <button type="button" class="link" id="idx">փոխել</button></p>` : "");
+    $("case").innerHTML = idCard + `<div class="lvl">ԱՌԱՋԱԴՐԱՆՔ ${i + 1} / ${N}<span class="topic">${esc(l.topic)}</span></div>
       <h2>${esc(l.t)}</h2><p class="story">${esc(tx(l.s))}</p><p class="task">${esc(tx(l.q))}</p>
       <p class="learn">Սովորում ես՝ <b>${esc(l.learn)}</b></p>
       <p class="learn">Հարցումը գրիր ${T().name}-ում, իսկ ստորև գրիր այն, ինչ ստացար արդյունքում։${l.proc ? " " + esc(T().PROC) : ""}</p>
@@ -206,6 +248,12 @@
       <div id="h2" class="hint" hidden><button class="copy" type="button" id="cp2">Պատճենել</button><h4>Լրացրու դեղին տեղերը</h4>Պատճենիր ${T().name}, փոխարինիր <code>____</code>-ները ճիշտ բառերով և գործարկիր։<pre>${paint(tpl, 1)}</pre></div>
       <div id="h3" class="hint" hidden><button class="copy" type="button" id="cp3">Պատճենել</button><h4>Պատրաստի հարցում</h4>Կարդա մեկնաբանությունները (<code>--</code>-ից հետո)՝ հասկանալու համար, ինչ է անում ամեն տողը։<pre>${paint(sql, 0)}</pre></div>`;
 
+    if (ONLINE && $("idf")) $("idf").onsubmit = e => {
+      e.preventDefault(); ME.name = $("idn").value.trim(); ME.group = $("idg").value.trim(); saveMe();
+      if (!meOk()) { $("idm").className = "msg bad"; $("idm").textContent = "Գրիր անունը (առնվազն 2 տառ) և խումբը։"; return; }
+      render();
+    };
+    if (ONLINE && $("idx")) $("idx").onclick = () => { ME.group = ""; saveMe(); render(); };
     const has = k => S[k].includes(i);
     const labels = () => {
       $("b2").textContent = has("h2") ? "Հուշում 2՝ կիսատ կոդ ✓" : `Հուշում 2՝ կիսատ կոդ (մնաց ${left2()})`;

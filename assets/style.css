@@ -110,3 +110,13 @@ kbd{font-size:13px;font-weight:600;background:var(--pink);border-radius:3px;padd
 .awaynote{font-size:13px;color:#9a3b1e;margin:8px 0 0}
 .awayx{color:#c0392b;font-weight:800;white-space:nowrap}
 .kpi.alert{background:#f9dcd4;outline:2px solid #c0392b}
+
+.idcard{background:#fff7e0;border:2px solid #22160f;border-radius:8px;padding:14px 16px;margin:0 0 18px;font-size:15px}
+.idcard .idrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.idcard input{flex:1 1 180px;font-size:16px;padding:10px 12px;border:2px solid #22160f;border-radius:6px;background:#fff;color:#22160f;min-height:44px}
+.iam{font-size:13px;color:#6b5546;margin:0 0 10px}
+.link{background:none;border:0;color:#9a3b1e;text-decoration:underline;cursor:pointer;font:inherit;padding:0 4px}
+.cert .who input.grp{flex:0 1 200px}
+.sendbox{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.sendbox .msg{margin:0}
+@media print{.sendbox button,.idcard,.iam{display:none!important}}

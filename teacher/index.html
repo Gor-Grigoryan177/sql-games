@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<title>Ուսուցչի վահանակ · SQL խաղեր</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#141414;--bg2:#1f1f1f;--card:#262626;--line:#3a3a3a;--ink:#f7f4ee;--mute:#bdb6aa;--acc:#ffd166;--red:#e63946;--green:#52d68a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Armenian",system-ui,sans-serif;font-size:15px}
+a{color:var(--acc)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar h1{margin:0;font-size:22px}.bar h1 span{color:var(--acc)}
+.small{color:var(--mute);font-size:13px}
+.btn{background:var(--acc);color:#141414;border:0;border-radius:6px;padding:10px 16px;font:inherit;font-weight:800;cursor:pointer;min-height:42px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+input,select{font:inherit;background:var(--bg2);color:var(--ink);border:1.5px solid var(--line);border-radius:6px;padding:9px 12px;min-height:42px}
+input:focus,select:focus,.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.login{max-width:420px;margin:70px auto;background:var(--card);border-radius:10px;padding:28px}
+.login h2{margin:0 0 6px;font-size:26px}
+.login label{display:block;margin:14px 0 6px;font-weight:600}
+.login input{width:100%}
+.msg{min-height:22px;margin:12px 0 0;font-weight:600}.msg.bad{color:#ff8a8a}.msg.good{color:var(--green)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:20px 0 14px}
+.filters input{flex:1 1 220px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--card);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font-size:28px;line-height:1.15}.kpi span{color:var(--mute);font-size:13px}
+.kpi.alert b{color:var(--red)}
+.tw{overflow-x:auto;border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:980px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600;position:sticky;top:0;background:var(--card);cursor:pointer;user-select:none;white-space:nowrap}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
+.pct{display:inline-block;min-width:44px}
+.bar2{height:5px;background:#3a3a3a;border-radius:3px;margin-top:5px;overflow:hidden}.bar2 i{display:block;height:100%;background:var(--acc)}
+.away{color:var(--red);font-weight:800}
+.stars{color:var(--acc);letter-spacing:1px}
+.det td{background:#1b1b1b}
+.det table{min-width:0;margin:4px 0}
+.det th,.det td{padding:6px 10px;font-size:13px}
+.del{background:none;border:0;color:var(--mute);cursor:pointer;font:inherit;font-size:13px;text-decoration:underline}
+.del.sure{color:var(--red);font-weight:800}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+.note{color:var(--mute);font-size:13px;margin:14px 0 40px;max-width:90ch}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap bar">
+  <h1>SQL խաղեր · <span>Ուսուցչի վահանակ</span></h1>
+  <div id="who" class="small"></div>
+</div>
+
+<main class="wrap" id="app">
+  <form class="login" id="lf" hidden>
+    <h2>Մուտք</h2>
+    <p class="small">Միայն ուսուցչի համար։ Ուսանողների արդյունքները երևում են մուտք գործելուց հետո։</p>
+    <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+    <label for="pw">Գաղտնաբառ</label><input id="pw" type="password" autocomplete="current-password" required>
+    <p style="margin-top:18px"><button class="btn" type="submit" id="lb">Մուտք գործել</button></p>
+    <p class="msg" id="lm" role="status"></p>
+  </form>
+
+  <section id="dash" hidden>
+    <div class="filters">
+      <select id="fg" aria-label="Խումբ"><option value="">Բոլոր խմբերը</option></select>
+      <select id="fgame" aria-label="Խաղ"><option value="">Բոլոր խաղերը</option><option value="yerevan_food">Yerevan Food</option><option value="cinema">CineYerevan</option><option value="detective2">SQL դետեկտիվ</option></select>
+      <input id="fq" type="search" placeholder="Որոնել ուսանողի անունով" aria-label="Որոնում">
+      <button class="btn ghost" type="button" id="rf">Թարմացնել</button>
+      <button class="btn ghost" type="button" id="csv">Ներբեռնել CSV</button>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="tw"><table>
+      <thead><tr>
+        <th data-k="created_at">Ամսաթիվ</th><th data-k="student">Ուսանող</th><th data-k="group_code">Խումբ</th><th data-k="game">Խաղ</th>
+        <th data-k="pct" class="num">Միավոր</th><th data-k="stars">★</th><th data-k="hints" class="num">Հուշում 1·2·3</th>
+        <th data-k="wrongs" class="num">Սխալ</th><th data-k="away_count" class="num">Դուրս էջից</th><th data-k="duration_ms" class="num">Ժամանակ</th><th></th>
+      </tr></thead>
+      <tbody id="tb"></tbody>
+    </table></div>
+    <p class="note">Սեղմիր տողի վրա՝ տեսնելու ամեն առաջադրանքի մանրամասները։ «Դուրս էջից» = քանի անգամ է ուսանողը խաղի ժամանակ անցել այլ ներդիր կամ ծալել պատուհանը (1,5 վայրկյանից երկար)։ Տվյալները թարմանում են ամեն 30 վայրկյանը մեկ։</p>
+  </section>
+</main>
+
+<script src="../assets/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const CFG = window.SQLG_CFG || {};
+  if (!CFG.url || !CFG.key || !window.supabase) {
+    $("app").innerHTML = '<p class="empty">Սերվերը դեռ միացված չէ (assets/config.js)։</p>'; return;
+  }
+  const sb = window.supabase.createClient(CFG.url, CFG.key);
+  const GAMES = { yerevan_food: "Yerevan Food", cinema: "CineYerevan", detective2: "SQL դետեկտիվ" };
+  const M = ["հնվ", "փտր", "մրտ", "ապր", "մյս", "հնս", "հլս", "օգս", "սեպ", "հոկ", "նոյ", "դեկ"];
+  const fmtDate = s => { const d = new Date(s); return `${d.getDate()} ${M[d.getMonth()]}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const fmtDur = ms => { const s = Math.round(ms / 1000); if (s < 60) return s + " վ"; const m = Math.floor(s / 60); return m < 60 ? `${m} ր ${s % 60} վ` : `${Math.floor(m / 60)} ժ ${m % 60} ր`; };
+  let rows = [], sortK = "created_at", sortD = -1, open = new Set(), sure = null, timer = null;
+
+  async function showLogin(msg) {
+    $("dash").hidden = true; $("lf").hidden = false; $("who").textContent = "";
+    if (msg) { $("lm").className = "msg bad"; $("lm").textContent = msg; }
+  }
+  async function start(session) {
+    const email = session.user.email;
+    const { data: me, error } = await sb.from("teachers").select("email").eq("email", email).maybeSingle();
+    if (error || !me) { await sb.auth.signOut(); return showLogin("Այս հաշիվը ուսուցչի իրավունք չունի։"); }
+    $("lf").hidden = true; $("dash").hidden = false;
+    $("who").innerHTML = `${esc(email)} · <button class="del" id="out" type="button">Ելք</button>`;
+    $("out").onclick = async () => { clearInterval(timer); await sb.auth.signOut(); showLogin(); };
+    await load(); clearInterval(timer); timer = setInterval(load, 30000);
+  }
+  async function load() {
+    const { data, error } = await sb.from("results").select("*").order("created_at", { ascending: false }).limit(2000);
+    if (error) { $("tb").innerHTML = `<tr><td colspan="11" class="empty">Չհաջողվեց բեռնել․ ${esc(error.message)}</td></tr>`; return; }
+    rows = data.map(r => ({ ...r, pct: r.score / r.max_score, hints: r.h1 + r.h2 * 10 + r.h3 * 100 }));
+    const groups = [...new Set(rows.map(r => r.group_code))].sort(), cur = $("fg").value;
+    $("fg").innerHTML = '<option value="">Բոլոր խմբերը</option>' + groups.map(g => `<option ${g === cur ? "selected" : ""}>${esc(g)}</option>`).join("");
+    draw();
+  }
+  function view() {
+    const g = $("fg").value, gm = $("fgame").value, q = $("fq").value.trim().toLowerCase();
+    return rows.filter(r => (!g || r.group_code === g) && (!gm || r.game === gm) && (!q || r.student.toLowerCase().includes(q)))
+      .sort((a, b) => { const x = a[sortK], y = b[sortK]; return (x > y ? 1 : x < y ? -1 : 0) * sortD; });
+  }
+  function draw() {
+    const v = view();
+    const studs = new Set(v.map(r => r.student.toLowerCase() + "|" + r.group_code)).size;
+    const avg = v.length ? Math.round(v.reduce((a, r) => a + r.pct, 0) / v.length * 100) : 0;
+    const away = v.reduce((a, r) => a + r.away_count, 0);
+    $("kpis").innerHTML = `<div class="kpi"><b>${v.length}</b><span>ավարտված խաղ</span></div><div class="kpi"><b>${studs}</b><span>ուսանող</span></div>
+      <div class="kpi"><b>${avg}%</b><span>միջին արդյունք</span></div><div class="kpi${away ? " alert" : ""}"><b>${away}</b><span>անգամ դուրս են եկել էջից</span></div>`;
+    if (!v.length) { $("tb").innerHTML = `<tr><td colspan="11" class="empty">${rows.length ? "Այս ֆիլտրով արդյունք չկա։" : "Դեռ ոչ մի արդյունք չկա։ Երբ ուսանողն ավարտի խաղը, այն կհայտնվի այստեղ։"}</td></tr>`; return; }
+    $("tb").innerHTML = v.map(r => {
+      const p = Math.round(r.pct * 100);
+      let h = `<tr class="r" data-id="${r.id}">
+        <td>${fmtDate(r.created_at)}</td><td><b>${esc(r.student)}</b></td><td>${esc(r.group_code)}</td><td>${esc(GAMES[r.game] || r.game)}</td>
+        <td class="num"><span class="pct">${p}%</span><div class="small">${r.score} / ${r.max_score}</div><div class="bar2"><i style="width:${p}%"></i></div></td>
+        <td class="stars">${"★".repeat(r.stars)}</td><td class="num">${r.h1} · ${r.h2} · ${r.h3}</td><td class="num">${r.wrongs}</td>
+        <td class="num">${r.away_count ? `<span class="away">${r.away_count}</span><div class="small">${fmtDur(r.away_ms)}</div>` : "0"}</td>
+        <td class="num">${fmtDur(r.duration_ms)}</td>
+        <td><button class="del${sure === r.id ? " sure" : ""}" data-del="${r.id}" type="button">${sure === r.id ? "Հաստատել ջնջումը" : "Ջնջել"}</button></td></tr>`;
+      if (open.has(r.id)) {
+        h += `<tr class="det"><td colspan="11"><table><thead><tr><th>№</th><th>Առաջադրանք</th><th class="num">Միավոր</th><th>Հուշում</th><th class="num">Սխալ</th><th class="num">Դուրս էջից</th></tr></thead><tbody>${
+          (r.tasks || []).map(t => `<tr><td>${t.n}</td><td>${esc(t.t)}</td><td class="num">${t.pts}</td><td>${t.hint ? "Հուշում " + t.hint : "—"}</td><td class="num">${t.wrong}</td><td class="num">${t.away ? `<span class="away">${t.away}</span> (${fmtDur(t.away_ms)})` : "0"}</td></tr>`).join("")
+        }</tbody></table><div class="small">Ծրագիր՝ ${esc(r.tool || "—")}</div></td></tr>`;
+      }
+      return h;
+    }).join("");
+  }
+  $("tb").onclick = async e => {
+    const d = e.target.closest("[data-del]");
+    if (d) {
+      e.stopPropagation(); const id = +d.dataset.del;
+      if (sure !== id) { sure = id; draw(); return; }
+      sure = null; const { error } = await sb.from("results").delete().eq("id", id);
+      if (error) alertRow(error.message); else { rows = rows.filter(r => r.id !== id); draw(); }
+      return;
+    }
+    const tr = e.target.closest("tr.r"); if (!tr) return;
+    const id = +tr.dataset.id; open.has(id) ? open.delete(id) : open.add(id); sure = null; draw();
+  };
+  const alertRow = m => { $("tb").insertAdjacentHTML("afterbegin", `<tr><td colspan="11" class="msg bad">${esc(m)}</td></tr>`); };
+  document.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => { const k = th.dataset.k; sortD = sortK === k ? -sortD : (k === "student" || k === "group_code" || k === "game" ? 1 : -1); sortK = k; draw(); });
+  ["fg", "fgame"].forEach(id => $(id).onchange = draw); $("fq").oninput = draw; $("rf").onclick = load;
+  $("csv").onclick = () => {
+    const head = ["Ամսաթիվ", "Ուսանող", "Խումբ", "Խաղ", "Միավոր", "Առավելագույն", "%", "Աստղ", "Հուշում 1", "Հուշում 2", "Հուշում 3", "Սխալ", "Դուրս էջից (անգամ)", "Դուրս էջից (վրկ)", "Ժամանակ (վրկ)", "Ծրագիր"];
+    const q = s => `"${String(s).replace(/"/g, '""')}"`;
+    const lines = view().map(r => [new Date(r.created_at).toLocaleString("hy-AM"), r.student, r.group_code, GAMES[r.game] || r.game, r.score, r.max_score, Math.round(r.pct * 100), r.stars, r.h1, r.h2, r.h3, r.wrongs, r.away_count, Math.round(r.away_ms / 1000), Math.round(r.duration_ms / 1000), r.tool || ""].map(q).join(","));
+    const blob = new Blob(["﻿" + [head.map(q).join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "sql-games-results.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $("lf").onsubmit = async e => {
+    e.preventDefault(); $("lb").disabled = true; $("lm").className = "msg"; $("lm").textContent = "Մուտք…";
+    const { data, error } = await sb.auth.signInWithPassword({ email: $("em").value.trim(), password: $("pw").value });
+    $("lb").disabled = false;
+    if (error) { $("lm").className = "msg bad"; $("lm").textContent = "Սխալ email կամ գաղտնաբառ։"; return; }
+    $("pw").value = ""; $("lm").textContent = ""; start(data.session);
+  };
+  sb.auth.getSession().then(({ data }) => data.session ? start(data.session) : showLogin());
+})();
+</script>
+</body>
+</html>
