@@ -48,6 +48,17 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
 .del{background:none;border:0;color:var(--mute);cursor:pointer;font:inherit;font-size:13px;text-decoration:underline}
 .del.sure{color:var(--red);font-weight:800}
 .empty{padding:40px;text-align:center;color:var(--mute)}
+.me{display:flex;align-items:center;gap:10px}
+.ava{width:44px;height:44px;border-radius:50%;background:#3a3a3a center/cover no-repeat;border:2px solid var(--acc);color:var(--acc);font-weight:800;display:grid;place-items:center;cursor:pointer;padding:0;font:inherit;font-size:16px;overflow:hidden}
+.ava.big{width:120px;height:120px;font-size:40px;cursor:default}
+.me .nm{font-weight:700;line-height:1.2}.me .nm small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.prof{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:20;padding:16px}
+.prof[hidden]{display:none}
+.pcard{background:var(--card);border-radius:12px;padding:24px;width:min(420px,100%);display:grid;gap:12px;justify-items:center}
+.pcard h3{margin:0;font-size:22px}
+.pcard label{justify-self:stretch;font-weight:600;font-size:14px}
+.pcard input[type=text]{width:100%}
+.pcard .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .note{color:var(--mute);font-size:13px;margin:14px 0 40px;max-width:90ch}
 @media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -56,6 +67,18 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
 <div class="wrap bar">
   <h1>SQL խաղեր · <span>Ուսուցչի վահանակ</span></h1>
   <div id="who" class="small"></div>
+</div>
+<div class="prof" id="prof" hidden role="dialog" aria-modal="true" aria-labelledby="pt">
+  <form class="pcard" id="pf">
+    <h3 id="pt">Իմ պրոֆիլը</h3>
+    <div class="ava big" id="pav" aria-hidden="true"></div>
+    <div class="row"><label class="btn ghost" for="pfile" style="width:auto">Ընտրել լուսանկար</label><input id="pfile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      <button class="btn ghost" type="button" id="prm">Հեռացնել</button></div>
+    <label for="pname">Անուն, որը կերևա վահանակում</label>
+    <input id="pname" type="text" maxlength="60" placeholder="օր.՝ Անահիտ Սարգսյան">
+    <div class="row"><button class="btn" type="submit" id="psave">Պահպանել</button><button class="btn ghost" type="button" id="pclose">Փակել</button></div>
+    <p class="msg" id="pmsg" role="status"></p>
+  </form>
 </div>
 
 <main class="wrap" id="app">
@@ -104,6 +127,59 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
   const M = ["հնվ", "փտր", "մրտ", "ապր", "մյս", "հնս", "հլս", "օգս", "սեպ", "հոկ", "նոյ", "դեկ"];
   const fmtDate = s => { const d = new Date(s); return `${d.getDate()} ${M[d.getMonth()]}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
   const fmtDur = ms => { const s = Math.round(ms / 1000); if (s < 60) return s + " վ"; const m = Math.floor(s / 60); return m < 60 ? `${m} ր ${s % 60} վ` : `${Math.floor(m / 60)} ժ ${m % 60} ր`; };
+  let ME = null, newPic = null, dropPic = false;
+  const initials = n => (n || "").trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase() || "👤";
+  const paintAva = (el, url, name) => { el.style.backgroundImage = url ? `url("${url}")` : ""; el.textContent = url ? "" : initials(name); };
+  function drawMe() {
+    $("who").innerHTML = `<div class="me"><button class="ava" id="av" type="button" title="Իմ պրոֆիլը" aria-label="Իմ պրոֆիլը"></button>
+      <div class="nm">${esc(ME.name || "Ուսուցիչ")}<small>${esc(ME.email)} · <button class="del" id="out" type="button">Ելք</button></small></div></div>`;
+    paintAva($("av"), ME.avatar, ME.name || ME.email);
+    $("av").onclick = openProf;
+    $("out").onclick = async () => { clearInterval(timer); await sb.auth.signOut(); showLogin(); };
+  }
+  function openProf() {
+    newPic = null; dropPic = false; $("pname").value = ME.name; $("pmsg").textContent = "";
+    paintAva($("pav"), ME.avatar, ME.name || ME.email); $("prof").hidden = false; $("pname").focus();
+  }
+  const closeProf = () => { $("prof").hidden = true; };
+  $("pclose").onclick = closeProf;
+  $("prof").onclick = e => { if (e.target === $("prof")) closeProf(); };
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("prof").hidden) closeProf(); });
+  // the photo is cropped to a square and shrunk to 256 px before upload
+  const shrink = file => new Promise((ok, bad) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(img.width, img.height), c = document.createElement("canvas"); c.width = c.height = 256;
+      c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 256, 256);
+      URL.revokeObjectURL(u); c.toBlob(b => b ? ok(b) : bad(new Error("canvas")), "image/jpeg", 0.88);
+    };
+    img.onerror = () => { URL.revokeObjectURL(u); bad(new Error("image")); };
+    img.src = u;
+  });
+  $("pfile").onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    if (f.size > 15 * 1024 * 1024) { $("pmsg").className = "msg bad"; $("pmsg").textContent = "Նկարը շատ մեծ է (մինչև 15 ՄԲ)։"; return; }
+    try { newPic = await shrink(f); dropPic = false; paintAva($("pav"), URL.createObjectURL(newPic), ""); $("pmsg").textContent = "Սեղմիր «Պահպանել»։"; $("pmsg").className = "msg"; }
+    catch (err) { $("pmsg").className = "msg bad"; $("pmsg").textContent = "Չհաջողվեց բացել նկարը։ Փորձիր JPG կամ PNG։"; }
+  };
+  $("prm").onclick = () => { newPic = null; dropPic = true; paintAva($("pav"), "", $("pname").value || ME.email); };
+  $("pf").onsubmit = async e => {
+    e.preventDefault(); $("psave").disabled = true; $("pmsg").className = "msg"; $("pmsg").textContent = "Պահպանվում է…";
+    try {
+      let avatar = dropPic ? "" : ME.avatar;
+      if (newPic) {
+        const path = `${ME.uid}/avatar.jpg`;
+        const { error: ue } = await sb.storage.from("avatars").upload(path, newPic, { upsert: true, contentType: "image/jpeg", cacheControl: "60" });
+        if (ue) throw ue;
+        avatar = sb.storage.from("avatars").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
+      }
+      const name = $("pname").value.trim().slice(0, 60);
+      const { error: de } = await sb.from("teachers").update({ display_name: name || null, avatar_url: avatar || null }).eq("email", ME.email);
+      if (de) throw de;
+      ME.name = name; ME.avatar = avatar; drawMe(); closeProf();
+    } catch (err) { $("pmsg").className = "msg bad"; $("pmsg").textContent = "Չհաջողվեց պահպանել․ " + (err.message || err); }
+    $("psave").disabled = false;
+  };
   let rows = [], sortK = "created_at", sortD = -1, open = new Set(), sure = null, timer = null;
 
   async function showLogin(msg) {
@@ -112,11 +188,11 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
   }
   async function start(session) {
     const email = session.user.email;
-    const { data: me, error } = await sb.from("teachers").select("email").eq("email", email).maybeSingle();
+    const { data: me, error } = await sb.from("teachers").select("email, display_name, avatar_url").eq("email", email).maybeSingle();
     if (error || !me) { await sb.auth.signOut(); return showLogin("Այս հաշիվը ուսուցչի իրավունք չունի։"); }
     $("lf").hidden = true; $("dash").hidden = false;
-    $("who").innerHTML = `${esc(email)} · <button class="del" id="out" type="button">Ելք</button>`;
-    $("out").onclick = async () => { clearInterval(timer); await sb.auth.signOut(); showLogin(); };
+    ME = { email, uid: session.user.id, name: me.display_name || "", avatar: me.avatar_url || "" };
+    drawMe();
     await load(); clearInterval(timer); timer = setInterval(load, 30000);
   }
   async function load() {

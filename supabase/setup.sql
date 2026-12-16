@@ -68,3 +68,36 @@ create index if not exists results_group_idx on public.results (group_code);
 
 -- 4) Ավելացրու ուսուցչի email-ը (փոխիր իրականով և գործարկիր)
 -- insert into public.teachers (email) values ('teacher@example.com');
+
+-- 5) Ուսուցչի պրոֆիլ. անուն և լուսանկար
+alter table public.teachers add column if not exists display_name text check (char_length(display_name) <= 60);
+alter table public.teachers add column if not exists avatar_url text check (char_length(avatar_url) <= 500);
+
+drop policy if exists "teacher updates self" on public.teachers;
+create policy "teacher updates self" on public.teachers
+  for update to authenticated
+  using (email = (auth.jwt() ->> 'email'))
+  with check (email = (auth.jwt() ->> 'email'));
+grant update (display_name, avatar_url) on public.teachers to authenticated;
+
+-- Լուսանկարների պահոց (հանրային կարդալու համար, բեռնել կարող է միայն ուսուցիչը)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 2097152, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
+
+drop policy if exists "teacher avatar read" on storage.objects;
+create policy "teacher avatar read" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'avatars');
+
+drop policy if exists "teacher avatar insert" on storage.objects;
+create policy "teacher avatar insert" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text
+              and exists (select 1 from public.teachers t where t.email = (auth.jwt() ->> 'email')));
+
+drop policy if exists "teacher avatar update" on storage.objects;
+create policy "teacher avatar update" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
