@@ -230,7 +230,8 @@ window.GAME = {
    "tpl": "CREATE OR REPLACE ____ order_details AS\nSELECT orders.id,\n       customers.name   AS customer,\n       restaurants.name AS restaurant,\n       orders.total_amd,\n       orders.status\nFROM orders\nINNER JOIN customers   ON customers.id   = orders.____\nINNER JOIN restaurants ON restaurants.id = orders.____;\n\nSELECT COUNT(*)\nFROM ____\nWHERE restaurant = 'Pizza Ola' AND status = '____';",
    "sql": "CREATE OR REPLACE VIEW order_details AS\nSELECT orders.id,\n       customers.name   AS customer,\n       restaurants.name AS restaurant,\n       orders.total_amd,\n       orders.status\nFROM orders\nINNER JOIN customers   ON customers.id   = orders.customer_id\nINNER JOIN restaurants ON restaurants.id = orders.restaurant_id;\n\nSELECT COUNT(*)\nFROM order_details              -- VIEW-ից, ինչպես աղյուսակից\nWHERE restaurant = 'Pizza Ola' AND status = 'delivered';",
    "a": [
-    5861577
+    5861577,
+    5861578
    ]
   },
   {
@@ -284,8 +285,8 @@ window.GAME = {
    "q": "Ստեղծիր AFTER INSERT տրիգեր orders-ի վրա, հետո ավելացրու 2 նոր պատվեր (կոդը հուշման մեջ է)։ Քանի՞ տող կա order_logs-ում։",
    "learn": "CREATE TRIGGER … AFTER INSERT, NEW",
    "h1": "Տրիգերը ինքն է աշխատում ամեն INSERT-ից հետո։ NEW.id-ն նոր ավելացված պատվերի համարն է։ Ամբողջը գործարկիր մեկ անգամ՝ {RUNALL}։ Եթե թիվը սխալ է, նորից գործարկիր բազայի ֆայլը և կրկնիր։",
-   "tpl": "DROP TRIGGER IF EXISTS log_new_order;\n\nCREATE ______ log_new_order\nAFTER ______ ON orders\nFOR EACH ROW\nINSERT INTO order_logs (order_id, action, created_at)\nVALUES (___.id, 'created', NOW());\n\nINSERT INTO orders VALUES (201, 5, 2, 1, NOW(), 6500, 'delivered', NULL);\nINSERT INTO orders VALUES (202, 6, 3, 2, NOW(), 4200, 'delivered', NULL);\n\nSELECT COUNT(*) FROM order_logs;",
-   "sql": "DROP TRIGGER IF EXISTS log_new_order;\n\nCREATE TRIGGER log_new_order\nAFTER INSERT ON orders              -- ամեն INSERT-ից հետո\nFOR EACH ROW\nINSERT INTO order_logs (order_id, action, created_at)\nVALUES (NEW.id, 'created', NOW());  -- NEW = նոր տողը\n\nINSERT INTO orders VALUES (201, 5, 2, 1, NOW(), 6500, 'delivered', NULL);\nINSERT INTO orders VALUES (202, 6, 3, 2, NOW(), 4200, 'delivered', NULL);\n\nSELECT COUNT(*) FROM order_logs;    -- տրիգերը գրել է 2 տող",
+   "tpl": "DROP TRIGGER IF EXISTS log_new_order;\n\nCREATE ______ log_new_order\nAFTER ______ ON orders\nFOR EACH ROW\nINSERT INTO order_logs (order_id, action, created_at)\nVALUES (___.id, 'created', NOW());\n\nINSERT INTO orders VALUES (201, 5, 2, 1, NOW(), 6500, 'delivered', NULL);\nINSERT INTO orders VALUES (202, 6, 3, 2, NOW(), 4200, 'delivered', NULL);\n\nSELECT COUNT(*) FROM order_logs;\n\n-- մաքրում ենք փորձնական պատվերները, որ մյուս առաջադրանքների պատասխանները չփոխվեն\nDELETE FROM orders WHERE id IN (201, 202);",
+   "sql": "DROP TRIGGER IF EXISTS log_new_order;\n\nCREATE TRIGGER log_new_order\nAFTER INSERT ON orders              -- ամեն INSERT-ից հետո\nFOR EACH ROW\nINSERT INTO order_logs (order_id, action, created_at)\nVALUES (NEW.id, 'created', NOW());  -- NEW = նոր տողը\n\nINSERT INTO orders VALUES (201, 5, 2, 1, NOW(), 6500, 'delivered', NULL);\nINSERT INTO orders VALUES (202, 6, 3, 2, NOW(), 4200, 'delivered', NULL);\n\nSELECT COUNT(*) FROM order_logs;    -- տրիգերը գրել է 2 տող\n\n-- մաքրում ենք փորձնական պատվերները, որ մյուս առաջադրանքների պատասխանները չփոխվեն\nDELETE FROM orders WHERE id IN (201, 202);",
    "a": [
     177623
    ]
