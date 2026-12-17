@@ -87,7 +87,11 @@
   // ↗ away  = page hidden: another browser tab, minimised window (strong signal)
   // ⇄ blur  = page still visible but another window/app has focus (DBeaver, SQLyog, chat…)
   let goneAt = 0, blurAt = 0;
-  const playing = () => S.started && S.lvl < N;
+  // a game ends when every task is solved, or when it is handed in early ("submit"), or when time runs out ("timeout")
+  const finished = () => S.lvl >= N || !!S.ended;
+  const playing = () => S.started && !finished();
+  const LIMIT_MIN = G.timeLimit || 60;                    // minutes for one game (a 70-minute lesson minus setup)
+  const leftMs = () => S.limitMs ? S.t0 + S.limitMs - Date.now() : Infinity;   // games started before the timer existed have none
   const note = () => { const el = $("awaynote"); if (el) el.textContent = awayNote(); };
   const add = (k, ms) => { const i = S.lvl; S[k][i] = (S[k][i] || 0) + 1; S[k + "Ms"][i] = (S[k + "Ms"][i] || 0) + ms; save(); note(); };
   document.addEventListener("visibilitychange", () => {
@@ -130,6 +134,7 @@
       <p class="lead">${esc(G.lead)}</p>
       <div class="meter" id="meter" aria-label="Առաջընթաց"></div>
       <div class="small" id="meterTxt"></div>
+      <div class="timer" id="timer" role="timer" aria-live="off" hidden></div>
     </div>
     <div class="hero"><svg id="hero" viewBox="0 0 800 500" role="img" aria-label="${esc(G.heroLabel || "Առաջընթացի նկար")}"></svg></div>
   </header>
@@ -173,7 +178,7 @@
   const rankAt = (lvl, pct) => lvl >= N ? RANKS[pct >= 0.85 ? 3 : 2] : RANKS[lvl >= N * 2 / 3 ? 2 : lvl >= N / 3 ? 1 : 0];
   function meter() {
     $("meter").innerHTML = G.tasks.map((_, i) => `<i class="${i < S.lvl ? "on" : i === S.lvl ? "cur" : ""}"></i>`).join("");
-    $("meterTxt").textContent = S.lvl >= N ? `Բոլոր ${N} առաջադրանքները կատարված են` : `${VN && S.started ? `Տարբերակ ${curV()} · ` : ""}Առաջադրանք ${S.lvl + 1} / ${N} · Կոչում՝ ${rankAt(S.lvl)}`;
+    $("meterTxt").textContent = S.lvl >= N ? `Բոլոր ${N} առաջադրանքները կատարված են` : S.ended ? `Հանձնված է՝ ${S.lvl} / ${N} առաջադրանք` : `${VN && S.started ? `Տարբերակ ${curV()} · ` : ""}Առաջադրանք ${S.lvl + 1} / ${N} · Կոչում՝ ${rankAt(S.lvl)}`;
   }
   const paint = (s, gaps) => {
     let h = esc(s).replace(/(--[^\n]*)/g, '<span class="c">$1</span>');
@@ -185,23 +190,25 @@
   /* ---------- արդյունքի էկրանը ---------- */
   function results() {
     if (!S.t1) { S.t1 = Date.now(); save(); }
-    const pts = G.tasks.map((_, i) => scoreOf(i));
+    const pts = G.tasks.map((_, i) => i < S.lvl ? scoreOf(i) : 0);   // unsolved tasks (handed in early / time out) get 0
+    const solved = Math.min(S.lvl, N), full = solved >= N;
     const total = pts.reduce((a, b) => a + b, 0), max = N * 100, pct = total / max;
     const stars = pct >= 0.85 ? 3 : pct >= 0.6 ? 2 : 1;
     const idLocked = ONLINE ? meOk() : ME.name.trim().length >= 2;   // name/group cannot be changed once the results are shown
-    const alone = G.tasks.filter((_, i) => !S.h1.includes(i) && !S.h2.includes(i) && !S.h3.includes(i)).length;
+    const alone = G.tasks.filter((_, i) => i < solved && !S.h1.includes(i) && !S.h2.includes(i) && !S.h3.includes(i)).length;
     const wrongs = Object.values(S.wrong).reduce((a, b) => a + b, 0);
     const M = ["հունվարի", "փետրվարի", "մարտի", "ապրիլի", "մայիսի", "հունիսի", "հուլիսի", "օգոստոսի", "սեպտեմբերի", "հոկտեմբերի", "նոյեմբերի", "դեկտեմբերի"];
     const d0 = new Date(S.t1), date = `${d0.getFullYear()} թ. ${M[d0.getMonth()]} ${d0.getDate()}`;
     $("case").outerHTML = `<article class="cert" id="case" aria-live="polite">
       <div class="kick">ՎԿԱՅԱԿԱՆ · ${esc(G.badge)}</div>
-      <h2>${esc(G.finale.title)}</h2>
-      <p><span class="rank" title="${RANKS.map(esc).join(" → ")}">🎖 Քո կոչումը՝ ${esc(rankAt(N, pct))}</span>${VN ? ` <span class="rank vrank">Տարբերակ ${curV() || 1}</span>` : ""}</p>
-      <p class="story">${esc(G.finale.text)}</p>
+      <h2>${full ? esc(G.finale.title) : S.ended === "timeout" ? "Ժամանակն ավարտվեց" : "Աշխատանքը հանձնված է"}</h2>
+      <p><span class="rank" title="${RANKS.map(esc).join(" → ")}">🎖 Քո կոչումը՝ ${esc(rankAt(solved, pct))}</span>${VN ? ` <span class="rank vrank">Տարբերակ ${curV() || 1}</span>` : ""}</p>
+      <p class="story">${full ? esc(G.finale.text) : `Կատարված է <b>${solved} / ${N}</b> առաջադրանք${S.ended === "timeout" ? ` ${Math.round(S.limitMs / 60000)} րոպեում։ Աշխատանքը հանձնվեց ինքնաբերաբար։` : "։ Աշխատանքը հանձնվել է ժամանակից շուտ։"}`}</p>
       ${idLocked ? `<div class="who locked"><span class="nm">${esc(ME.name.trim())}</span>${ONLINE ? `<span class="nm grp">${esc(ME.group.trim())}</span>` : ""}</div>` : `<div class="who"><input id="who" placeholder="Անուն Ազգանուն" aria-label="Անուն" value="${esc(ME.name)}">${ONLINE ? `<input id="grp" class="grp" placeholder="Խումբ (օր.՝ PWA-2)" aria-label="Խումբ" value="${esc(ME.group)}">` : ""}</div>`}
       <div class="stars" aria-label="${stars} աստղ 3-ից">${[1, 2, 3].map(n => n <= stars ? "★" : '<span class="off">★</span>').join("")}</div>
       <div class="kpis">
         <div class="kpi"><b>${total} / ${max}</b><span>միավոր (${Math.round(pct * 100)}%)</span></div>
+        ${full ? "" : `<div class="kpi alert"><b>${solved} / ${N}</b><span>կատարված առաջադրանք${S.ended === "timeout" ? " · ⏱ ժամանակը վերջացավ" : " · հանձնված է շուտ"}</span></div>`}
         <div class="kpi"><b>${alone} / ${N}</b><span>լուծված առանց հուշման</span></div>
         <div class="kpi"><b>${S.h1.length} · ${S.h2.length} · ${S.h3.length}</b><span>հուշում 1 · 2 · 3</span></div>
         <div class="kpi"><b>${wrongs}</b><span>սխալ պատասխան</span></div>
@@ -210,10 +217,10 @@
         <div class="kpi"><b>${sum(S.blur)}</b><span>⇄ անգամ անցել է այլ պատուհան կամ ծրագիր (${fmtAway(sum(S.blurMs))})</span></div>
       </div>
       <div class="rows">${G.tasks.map((t, i) => {
-        const ico = S.h3.includes(i) ? "3" : S.h2.includes(i) ? "2" : S.h1.includes(i) ? "1" : "✓";
-        return `<div class="row"><span class="ico" title="${ico === "✓" ? "առանց հուշման" : "հուշում " + ico}">${ico}</span><span>${i + 1}. ${esc(t.t)} <span class="legend">· ${esc(t.topic)}</span>${S.away[i] ? ` <span class="awayx" title="էջից դուրս ${fmtAway(S.awayMs[i] || 0)}">↗ ${S.away[i]}</span>` : ""}${S.blur[i] ? ` <span class="blurx" title="այլ պատուհան ${fmtAway(S.blurMs[i] || 0)}">⇄ ${S.blur[i]}</span>` : ""}</span><span class="pts">${pts[i]}</span><span class="bar2"><i style="width:${pts[i]}%"></i></span></div>`;
+        const ico = i >= solved ? "—" : S.h3.includes(i) ? "3" : S.h2.includes(i) ? "2" : S.h1.includes(i) ? "1" : "✓";
+        return `<div class="row${i >= solved ? " undone" : ""}"><span class="ico" title="${ico === "✓" ? "առանց հուշման" : ico === "—" ? "չի կատարվել" : "հուշում " + ico}">${ico}</span><span>${i + 1}. ${esc(t.t)} <span class="legend">· ${esc(t.topic)}</span>${S.away[i] ? ` <span class="awayx" title="էջից դուրս ${fmtAway(S.awayMs[i] || 0)}">↗ ${S.away[i]}</span>` : ""}${S.blur[i] ? ` <span class="blurx" title="այլ պատուհան ${fmtAway(S.blurMs[i] || 0)}">⇄ ${S.blur[i]}</span>` : ""}</span><span class="pts">${pts[i]}</span><span class="bar2"><i style="width:${pts[i]}%"></i></span></div>`;
       }).join("")}</div>
-      <p class="legend">✓ = առանց հուշման, 1/2/3 = օգտագործված ամենամեծ հուշումը։ Միավորներ՝ 100, հուշում 1 −10, հուշում 2 −30, հուշում 3 −60, ամեն սխալ −5 (առավելագույնը −20)։ ↗ = քանի անգամ է խաղացողը անցել այլ ներդիր կամ ծալել պատուհանը, ⇄ = քանի անգամ է անցել այլ պատուհան կամ ծրագիր (օր.՝ DBeaver/SQLyog) այդ առաջադրանքի ժամանակ (1,5 վայրկյանից երկար)։ ${esc(date)}</p>
+      <p class="legend">✓ = առանց հուշման, 1/2/3 = օգտագործված ամենամեծ հուշումը, — = չի կատարվել։ Միավորներ՝ 100, հուշում 1 −10, հուշում 2 −30, հուշում 3 −60, ամեն սխալ −5 (առավելագույնը −20)։ ↗ = քանի անգամ է խաղացողը անցել այլ ներդիր կամ ծալել պատուհանը, ⇄ = քանի անգամ է անցել այլ պատուհան կամ ծրագիր (օր.՝ DBeaver/SQLyog) այդ առաջադրանքի ժամանակ (1,5 վայրկյանից երկար)։ ${esc(date)}</p>
       <div class="acts">
         <button class="btn" type="button" id="cpy">Պատճենել արդյունքը</button>
         <button class="btn ghost" type="button" id="prn">Տպել / PDF</button>
@@ -226,9 +233,9 @@
     if (ONLINE && !idLocked) $("grp").oninput = e => { ME.group = e.target.value.trim(); saveMe(); sendState(); };
     const payload = () => ({
       game: G.id, variant: VN ? curV() || 1 : null, student: ME.name.trim().slice(0, 60), group_code: ME.group.trim().slice(0, 20), tool,
-      score: total, max_score: max, stars, alone, h1: S.h1.length, h2: S.h2.length, h3: S.h3.length, wrongs,
+      score: total, max_score: max, stars, solved, finish: full ? "done" : S.ended, alone, h1: S.h1.length, h2: S.h2.length, h3: S.h3.length, wrongs,
       away_count: sum(S.away), away_ms: sum(S.awayMs), blur_count: sum(S.blur), blur_ms: sum(S.blurMs), duration_ms: Math.max(0, S.t1 - S.t0),
-      tasks: G.tasks.map((t, i) => ({ n: i + 1, t: t.t, pts: pts[i], hint: S.h3.includes(i) ? 3 : S.h2.includes(i) ? 2 : S.h1.includes(i) ? 1 : 0, wrong: S.wrong[i] || 0, away: S.away[i] || 0, away_ms: S.awayMs[i] || 0, blur: S.blur[i] || 0, blur_ms: S.blurMs[i] || 0 }))
+      tasks: G.tasks.map((t, i) => ({ n: i + 1, t: t.t, done: i < solved, pts: pts[i], hint: S.h3.includes(i) ? 3 : S.h2.includes(i) ? 2 : S.h1.includes(i) ? 1 : 0, wrong: S.wrong[i] || 0, away: S.away[i] || 0, away_ms: S.awayMs[i] || 0, blur: S.blur[i] || 0, blur_ms: S.blurMs[i] || 0 }))
     });
     let busy = false;
     function sendState() {
@@ -248,7 +255,7 @@
     }
     if (ONLINE) { $("snd").onclick = doSend; sendState(); if (meOk() && !S.sent) doSend(); }
     $("cpy").onclick = async () => {
-      const txt = `${ME.name || "Ուսանող"}${ME.group ? " (" + ME.group + ")" : ""} — ${G.title}${VN ? ` (տարբերակ ${curV() || 1})` : ""}\nԿոչում՝ ${rankAt(N, pct)}\n${total}/${max} միավոր (${Math.round(pct * 100)}%), ${"★".repeat(stars)}\nԱռանց հուշման՝ ${alone}/${N}, սխալներ՝ ${wrongs}, ժամանակ՝ ${fmtTime(S.t1 - S.t0)}\n↗ Էջից դուրս՝ ${sum(S.away)} անգամ (${fmtAway(sum(S.awayMs))}), ⇄ այլ պատուհան՝ ${sum(S.blur)} անգամ (${fmtAway(sum(S.blurMs))})\n${date}`;
+      const txt = `${ME.name || "Ուսանող"}${ME.group ? " (" + ME.group + ")" : ""} — ${G.title}${VN ? ` (տարբերակ ${curV() || 1})` : ""}\nԿոչում՝ ${rankAt(solved, pct)}${full ? "" : `\nԿատարված՝ ${solved}/${N} (${S.ended === "timeout" ? "ժամանակը վերջացավ" : "հանձնված է շուտ"})`}\n${total}/${max} միավոր (${Math.round(pct * 100)}%), ${"★".repeat(stars)}\nԱռանց հուշման՝ ${alone}/${N}, սխալներ՝ ${wrongs}, ժամանակ՝ ${fmtTime(S.t1 - S.t0)}\n↗ Էջից դուրս՝ ${sum(S.away)} անգամ (${fmtAway(sum(S.awayMs))}), ⇄ այլ պատուհան՝ ${sum(S.blur)} անգամ (${fmtAway(sum(S.blurMs))})\n${date}`;
       try { await navigator.clipboard.writeText(txt); $("cmsg").className = "msg good"; $("cmsg").textContent = "Պատճենված է։"; }
       catch (e) { $("cmsg").className = "msg bad"; $("cmsg").textContent = "Չստացվեց պատճենել. արա սքրինշոթ։"; }
     };
@@ -268,6 +275,7 @@
         <li>${VN ? `Քեզ պատահականորեն ընկել է <b>տարբերակ ${curV()}</b>-ը (${VN} տարբերակ՝ նույն առաջադրանքներ, տարբեր թվեր)։ Ներբեռնիր հենց այդ բազան աջ կողմից և բաց այն ${T().name}-ում։` : `Նախ ներբեռնիր բազան (աջ կողմում) և բաց այն ${T().name}-ում։`}</li>
         <li>Ամեն առաջադրանքում գրիր SQL հարցում ${T().name}-ում, իսկ այստեղ մուտքագրիր ստացված պատասխանը։</li>
         <li>Հուշումները և սխալ պատասխանները մի քիչ նվազեցնում են միավորները։</li>
+        <li><b>Ունես ${LIMIT_MIN} րոպե։</b> Ժամանակն ավարտվելուն պես աշխատանքը ինքնաբերաբար կհանձնվի, և արդյունքը կգնա ուսուցչին՝ այն, ինչ հասցրել ես։ Կարող ես հանձնել նաև ավելի շուտ՝ «Հանձնել» կոճակով։</li>
         <li>Ժամանակը սկսվում է «Սկսել» սեղմելու պահից։ Խաղի ընթացքում այլ ներդիր անցնելը (↗) և այլ պատուհան/ծրագիր անցնելը (⇄) գրանցվում են և երևում են վկայականում։</li>
       </ol>
       <form class="startf" id="sf">
@@ -284,16 +292,38 @@
         ME.name = $("sn").value.trim(); ME.group = $("sg").value.trim(); saveMe();
         if (!meOk()) { $("sm").className = "msg bad"; $("sm").textContent = "Գրիր անունդ, ազգանունդ և խումբը։"; return; }
       }
-      S.started = true; S.t0 = Date.now(); S.name = ME.name; save(); sideTool(); render();
+      S.started = true; S.t0 = Date.now(); S.limitMs = LIMIT_MIN * 60000; S.name = ME.name; save(); sideTool(); render();
       $("case").scrollIntoView({ behavior: "smooth", block: "start" });
     };
   }
 
   /* ---------- առաջադրանքը ---------- */
+  /* ---------- ժամաչափ. 60 րոպե, հետո աշխատանքը ինքնաբերաբար հանձնվում է ---------- */
+  function endGame(why) {
+    if (finished()) return;
+    S.ended = why; S.t1 = why === "timeout" ? S.t0 + S.limitMs : Date.now(); save(); render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  const mmss = ms => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
+  let warned = 0;
+  function tick(fromRender) {
+    const el = $("timer"); if (!el) return;
+    if (!playing() || !S.limitMs) { el.hidden = true; return; }
+    const ms = leftMs();
+    if (ms <= 0) { el.hidden = true; if (!fromRender) endGame("timeout"); return; }
+    el.hidden = false;
+    el.className = "timer" + (ms <= 5 * 60000 ? " low" : ms <= 10 * 60000 ? " mid" : "");
+    el.innerHTML = `⏱ Մնաց <b>${mmss(ms)}</b>`;
+    const mark = ms <= 60000 ? 1 : ms <= 5 * 60000 ? 5 : ms <= 10 * 60000 ? 10 : 0;
+    if (mark && mark !== warned) { warned = mark; el.setAttribute("aria-live", "assertive"); el.title = `Մնաց ${mark} րոպեից քիչ`; }
+  }
+  setInterval(tick, 1000);
+
   function render() {
-    meter(); chances(); save();
+    if (playing() && leftMs() <= 0) { S.ended = "timeout"; S.t1 = S.t0 + S.limitMs; }   // time ran out while the page was closed
+    meter(); chances(); save(); tick(true);
     if (G.hero) { try { G.hero($("hero"), S.lvl, N); } catch (e) {} }
-    if (S.lvl >= N) { results(); return; }
+    if (finished()) { results(); return; }
     if ($("case").classList.contains("cert")) $("case").outerHTML = '<article class="case" id="case" aria-live="polite"></article>';
     if (!S.started) { intro(); return; }
     const i = S.lvl, l = G.tasks[i];
@@ -311,7 +341,13 @@
       <div id="w3" class="warn" hidden>Պատրաստի պատասխանների քանակը սահմանափակ է (մնաց ${left3()})։ Վստա՞հ ես, որ ուզում ես օգտագործել այն այստեղ։<br><button class="btn" type="button" id="y3">Այո, բացել պատասխանը</button> <button class="btn ghost" type="button" id="n3">Ոչ, կփորձեմ ինքս</button></div>
       <div id="h1" class="hint" hidden><h4>Գաղափար</h4>${esc(tx(l.h1))}</div>
       <div id="h2" class="hint" hidden><button class="copy" type="button" id="cp2">Պատճենել</button><h4>Լրացրու դեղին տեղերը</h4>Պատճենիր ${T().name}, փոխարինիր <code>____</code>-ները ճիշտ բառերով և գործարկիր։<pre>${paint(tpl, 1)}</pre></div>
-      <div id="h3" class="hint" hidden><button class="copy" type="button" id="cp3">Պատճենել</button><h4>Պատրաստի հարցում</h4>Կարդա մեկնաբանությունները (<code>--</code>-ից հետո)՝ հասկանալու համար, ինչ է անում ամեն տողը։<pre>${paint(sql, 0)}</pre></div>`;
+      <div id="h3" class="hint" hidden><button class="copy" type="button" id="cp3">Պատճենել</button><h4>Պատրաստի հարցում</h4>Կարդա մեկնաբանությունները (<code>--</code>-ից հետո)՝ հասկանալու համար, ինչ է անում ամեն տողը։<pre>${paint(sql, 0)}</pre></div>
+      <div class="handin"><button class="btn ghost" type="button" id="hi">Հանձնել աշխատանքը</button>
+        <div id="hiw" class="warn" hidden><b>Վստա՞հ ես, որ ուզում ես հանձնել։</b> Կատարված է ${i} / ${N} առաջադրանք։ Հանձնելուց հետո չես կարող շարունակել, իսկ արդյունքը կգնա ուսուցչին։<br>
+          <button class="btn" type="button" id="hiy">Այո, հանձնել</button> <button class="btn ghost" type="button" id="hin">Ոչ, շարունակել</button></div></div>`;
+    $("hi").onclick = () => { $("hiw").hidden = false; $("hiy").focus(); };
+    $("hin").onclick = () => { $("hiw").hidden = true; };
+    $("hiy").onclick = () => endGame("submit");
 
     if (ONLINE && $("idf")) $("idf").onsubmit = e => {
       e.preventDefault(); ME.name = $("idn").value.trim(); ME.group = $("idg").value.trim(); saveMe();

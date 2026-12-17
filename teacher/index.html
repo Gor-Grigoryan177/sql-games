@@ -70,6 +70,7 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
 .pcard .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .note{color:var(--mute);font-size:13px;margin:14px 0 40px;max-width:90ch}
 @media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fin{display:inline-block;margin-top:3px;padding:1px 7px;border-radius:999px;background:#f9dca4;color:#5a3b00;font-size:12px;font-weight:700}
 .vb{display:inline-block;min-width:24px;padding:1px 7px;border-radius:999px;background:#ffd166;color:#22160f;font-weight:700;text-align:center}
 </style>
 </head>
@@ -249,7 +250,7 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
       const p = Math.round(r.pct * 100);
       let h = `<tr class="r" data-id="${r.id}">
         <td>${fmtDate(r.created_at)}</td><td><b>${esc(r.student)}</b><span class="rk">🎖 ${esc(rankOf(r))}</span></td><td>${esc(r.group_code)}</td><td>${esc(GAMES[r.game] || r.game)}</td><td class="num">${r.variant ? `<span class="vb">${r.variant}</span>` : "—"}</td>
-        <td class="num"><span class="pct">${p}%</span><div class="small">${r.score} / ${r.max_score}</div><div class="bar2"><i style="width:${p}%"></i></div></td>
+        <td class="num"><span class="pct">${p}%</span><div class="small">${r.score} / ${r.max_score}</div>${r.finish && r.finish !== "done" ? `<div class="fin" title="${r.finish === "timeout" ? "Ժամանակը վերջացավ, հանձնվեց ինքնաբերաբար" : "Ուսանողը հանձնեց ժամանակից շուտ"}">${r.finish === "timeout" ? "⏱" : "✋"} ${r.solved ?? "?"} / ${(r.tasks || []).length || "?"}</div>` : ""}<div class="bar2"><i style="width:${p}%"></i></div></td>
         <td class="stars">${"★".repeat(r.stars)}</td><td class="num">${r.h1} · ${r.h2} · ${r.h3}</td><td class="num">${r.wrongs}</td>
         <td class="num">${r.away_count ? `<span class="away">${r.away_count}</span><div class="small">${fmtDur(r.away_ms)}</div>` : "0"}</td>
         <td class="num">${r.blur_count ? `${r.blur_count}<div class="small">${fmtDur(r.blur_ms || 0)}</div>` : "0"}</td>
@@ -257,7 +258,7 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
         <td><button class="del${sure === r.id ? " sure" : ""}" data-del="${r.id}" type="button">${sure === r.id ? "Հաստատել ջնջումը" : "Ջնջել"}</button></td></tr>`;
       if (open.has(r.id)) {
         h += `<tr class="det"><td colspan="13"><table><thead><tr><th>№</th><th>Առաջադրանք</th><th class="num">Միավոր</th><th>Հուշում</th><th class="num">Սխալ</th><th class="num">↗ Դուրս էջից</th><th class="num">⇄ Այլ պատուհան</th></tr></thead><tbody>${
-          (r.tasks || []).map(t => `<tr><td>${t.n}</td><td>${esc(t.t)}</td><td class="num">${t.pts}</td><td>${t.hint ? "Հուշում " + t.hint : "—"}</td><td class="num">${t.wrong}</td><td class="num">${t.away ? `<span class="away">${t.away}</span> (${fmtDur(t.away_ms)})` : "0"}</td><td class="num">${t.blur ? `${t.blur} (${fmtDur(t.blur_ms || 0)})` : "0"}</td></tr>`).join("")
+          (r.tasks || []).map(t => `<tr${t.done === false ? ' style="opacity:.45"' : ""}><td>${t.n}</td><td>${esc(t.t)}${t.done === false ? " <i>(չի կատարվել)</i>" : ""}</td><td class="num">${t.pts}</td><td>${t.done === false ? "—" : t.hint ? "Հուշում " + t.hint : "առանց հուշման"}</td><td class="num">${t.wrong}</td><td class="num">${t.away ? `<span class="away">${t.away}</span> (${fmtDur(t.away_ms)})` : "0"}</td><td class="num">${t.blur ? `${t.blur} (${fmtDur(t.blur_ms || 0)})` : "0"}</td></tr>`).join("")
         }</tbody></table><div class="small">Ծրագիր՝ ${esc(r.tool || "—")}${r.variant ? ` · Բազայի տարբերակ՝ ${r.variant}` : ""}</div></td></tr>`;
       }
       return h;
@@ -279,9 +280,9 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
   document.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => { const k = th.dataset.k; sortD = sortK === k ? -sortD : (k === "student" || k === "group_code" || k === "game" ? 1 : -1); sortK = k; draw(); });
   ["fg", "fgame"].forEach(id => $(id).onchange = draw); $("fq").oninput = draw; $("rf").onclick = load;
   $("csv").onclick = () => {
-    const head = ["Ամսաթիվ", "Ուսանող", "Խումբ", "Խաղ", "Տարբերակ", "Միավոր", "Առավելագույն", "%", "Աստղ", "Հուշում 1", "Հուշում 2", "Հուշում 3", "Սխալ", "Դուրս էջից (անգամ)", "Դուրս էջից (վրկ)", "Այլ պատուհան (անգամ)", "Այլ պատուհան (վրկ)", "Ժամանակ (վրկ)", "Ծրագիր"];
+    const head = ["Ամսաթիվ", "Ուսանող", "Խումբ", "Խաղ", "Տարբերակ", "Կատարված", "Ավարտ", "Միավոր", "Առավելագույն", "%", "Աստղ", "Հուշում 1", "Հուշում 2", "Հուշում 3", "Սխալ", "Դուրս էջից (անգամ)", "Դուրս էջից (վրկ)", "Այլ պատուհան (անգամ)", "Այլ պատուհան (վրկ)", "Ժամանակ (վրկ)", "Ծրագիր"];
     const q = s => `"${String(s).replace(/"/g, '""')}"`;
-    const lines = view().map(r => [new Date(r.created_at).toLocaleString("hy-AM"), r.student, r.group_code, GAMES[r.game] || r.game, r.variant || "", r.score, r.max_score, Math.round(r.pct * 100), r.stars, r.h1, r.h2, r.h3, r.wrongs, r.away_count, Math.round(r.away_ms / 1000), r.blur_count || 0, Math.round((r.blur_ms || 0) / 1000), Math.round(r.duration_ms / 1000), r.tool || ""].map(q).join(","));
+    const lines = view().map(r => [new Date(r.created_at).toLocaleString("hy-AM"), r.student, r.group_code, GAMES[r.game] || r.game, r.variant || "", r.solved ?? "", ({ done: "ավարտեց", submit: "հանձնեց շուտ", timeout: "ժամանակը վերջացավ" })[r.finish] || "", r.score, r.max_score, Math.round(r.pct * 100), r.stars, r.h1, r.h2, r.h3, r.wrongs, r.away_count, Math.round(r.away_ms / 1000), r.blur_count || 0, Math.round((r.blur_ms || 0) / 1000), Math.round(r.duration_ms / 1000), r.tool || ""].map(q).join(","));
     const blob = new Blob(["﻿" + [head.map(q).join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "sql-games-results.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };

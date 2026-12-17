@@ -143,3 +143,13 @@ kbd{font-size:13px;font-weight:600;background:var(--pink);border-radius:3px;padd
 .cert .who.locked{align-items:flex-end}
 .cert .who.locked .nm{flex:1 1 240px;font-size:20px;font-weight:700;padding:10px 14px;border-bottom:3px solid #22160f;color:#22160f;min-height:48px;box-sizing:border-box;user-select:text}
 .cert .who.locked .nm.grp{flex:0 1 200px}
+/* ժամաչափ և հանձնել */
+.timer{position:fixed;right:16px;bottom:16px;z-index:50;background:#22160f;color:#fff;border:2px solid var(--acc);border-radius:999px;padding:8px 16px;font:600 15px "JetBrains Mono",ui-monospace,monospace;box-shadow:0 8px 24px #0007}
+.timer b{font-size:18px}
+.timer.mid{border-color:#ffb703}
+.timer.low{background:#b3261e;border-color:#fff;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.handin{margin-top:26px;padding-top:16px;border-top:1px dashed #c9b39c}
+.handin .warn .btn{margin-top:10px}
+.cert .row.undone{opacity:.45}
+@media print{.timer,.handin{display:none!important}}

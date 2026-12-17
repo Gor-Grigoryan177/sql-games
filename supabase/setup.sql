@@ -110,3 +110,9 @@ alter table public.results add column if not exists blur_ms bigint not null defa
 alter table public.results add column if not exists variant int;
 alter table public.results drop constraint if exists results_variant_chk;
 alter table public.results add constraint results_variant_chk check (variant is null or variant between 1 and 4);
+
+-- 8) Ժամաչափ և «Հանձնել». քանի առաջադրանք է կատարվել և ինչպես է ավարտվել խաղը
+alter table public.results add column if not exists solved int;
+alter table public.results add column if not exists finish text;
+alter table public.results drop constraint if exists results_finish_chk;
+alter table public.results add constraint results_finish_chk check (finish is null or finish in ('done','submit','timeout'));
