@@ -286,7 +286,6 @@
       <p class="learn">Հարցումը գրիր ${T().name}-ում, իսկ ստորև գրիր այն, ինչ ստացար արդյունքում։${l.proc ? " " + esc(T().PROC) : ""}</p>
       <form class="ans" id="f"><input id="inp" autocomplete="off" placeholder="Պատասխանը՝ թիվ, անուն կամ բառ" aria-label="Պատասխան"><button class="btn" type="submit">Ստուգել</button></form>
       <div class="msg" id="msg" role="status"></div>
-      <p class="learn awaynote" id="awaynote">${esc(awayNote())}</p>
       <div class="hints"><button class="btn ghost" type="button" id="b1">Հուշում 1՝ գաղափար (∞)</button><button class="btn ghost" type="button" id="b2"></button><button class="btn ghost" type="button" id="b3"></button></div>
       <div id="w3" class="warn" hidden>Պատրաստի պատասխանների քանակը սահմանափակ է (մնաց ${left3()})։ Վստա՞հ ես, որ ուզում ես օգտագործել այն այստեղ։<br><button class="btn" type="button" id="y3">Այո, բացել պատասխանը</button> <button class="btn ghost" type="button" id="n3">Ոչ, կփորձեմ ինքս</button></div>
       <div id="h1" class="hint" hidden><h4>Գաղափար</h4>${esc(tx(l.h1))}</div>
