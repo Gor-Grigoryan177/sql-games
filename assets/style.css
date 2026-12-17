@@ -120,3 +120,4 @@ kbd{font-size:13px;font-weight:600;background:var(--pink);border-radius:3px;padd
 .sendbox{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .sendbox .msg{margin:0}
 @media print{.sendbox button,.idcard,.iam{display:none!important}}
+.blurx{color:#6b5546;font-weight:700;white-space:nowrap}

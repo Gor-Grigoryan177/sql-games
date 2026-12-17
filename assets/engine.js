@@ -38,10 +38,10 @@
   /* ---------- վիճակը ---------- */
   const KEY = "sqlg_" + G.id;
   const N = G.tasks.length;
-  const fresh = () => ({ lvl: 0, h1: [], h2: [], h3: [], wrong: {}, away: {}, awayMs: {}, t0: Date.now(), t1: 0, name: "" });
+  const fresh = () => ({ lvl: 0, h1: [], h2: [], h3: [], wrong: {}, away: {}, awayMs: {}, blur: {}, blurMs: {}, t0: Date.now(), t1: 0, name: "" });
   let S = Object.assign(fresh(), ls.get(KEY, {}));
   ["h1", "h2", "h3"].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; });
-  ["wrong", "away", "awayMs"].forEach(k => { if (typeof S[k] !== "object" || !S[k]) S[k] = {}; });
+  ["wrong", "away", "awayMs", "blur", "blurMs"].forEach(k => { if (typeof S[k] !== "object" || !S[k]) S[k] = {}; });
   S.lvl = Math.min(Math.max(+S.lvl || 0, 0), N);
   const save = () => ls.set(KEY, S);
   const MAX2 = G.chances.h2, MAX3 = G.chances.h3;
@@ -51,9 +51,9 @@
   const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
   const fmtAway = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${s} վ` : `${Math.floor(s / 60)} ր ${s % 60} վ`; };
   const awayNote = () => {
-    const n = sum(S.away);
-    return "⚠ Այլ ներդիր (tab) անցնելը գրանցվում է և երևում է վկայականում։ " + T().name + "-ը պահիր կողքի պատուհանում։" +
-      (n ? ` Մինչ այժմ՝ ${n} անգամ (${fmtAway(sum(S.awayMs))})։` : "");
+    const n = sum(S.away), b = sum(S.blur);
+    return "⚠ Այլ ներդիր (tab) անցնելը, պատուհանը ծալելը և այլ ծրագիր անցնելը գրանցվում են և երևում են վկայականում։" +
+      (n || b ? ` Մինչ այժմ՝ ↗ էջից դուրս ${n} անգամ (${fmtAway(sum(S.awayMs))}), ⇄ այլ պատուհան ${b} անգամ (${fmtAway(sum(S.blurMs))})։` : "");
   };
   /* ---------- ուսանողը և ուղարկելը ուսուցչին ---------- */
   const CFG = window.SQLG_CFG || {};
@@ -70,14 +70,22 @@
     if (!r.ok) throw new Error(r.status + " " + (await r.text()).slice(0, 200));
   };
 
-  let goneAt = 0;
+  // ↗ away  = page hidden: another browser tab, minimised window (strong signal)
+  // ⇄ blur  = page still visible but another window/app has focus (DBeaver, SQLyog, chat…)
+  let goneAt = 0, blurAt = 0;
+  const note = () => { const el = $("awaynote"); if (el) el.textContent = awayNote(); };
+  const add = (k, ms) => { const i = S.lvl; S[k][i] = (S[k][i] || 0) + 1; S[k + "Ms"][i] = (S[k + "Ms"][i] || 0) + ms; save(); note(); };
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) { if (S.lvl < N && !goneAt) goneAt = Date.now(); return; }
+    if (document.hidden) { blurAt = 0; if (S.lvl < N && !goneAt) goneAt = Date.now(); return; }
     if (!goneAt) return;
     const ms = Date.now() - goneAt; goneAt = 0;
-    if (ms < 1500 || S.lvl >= N) return;
-    const i = S.lvl; S.away[i] = (S.away[i] || 0) + 1; S.awayMs[i] = (S.awayMs[i] || 0) + ms; save();
-    const el = $("awaynote"); if (el) el.textContent = awayNote();
+    if (ms >= 1500 && S.lvl < N) add("away", ms);
+  });
+  window.addEventListener("blur", () => { if (!document.hidden && S.lvl < N && !blurAt && !goneAt) blurAt = Date.now(); });
+  window.addEventListener("focus", () => {
+    if (!blurAt) return;
+    const ms = Date.now() - blurAt; blurAt = 0;
+    if (ms >= 1500 && S.lvl < N && !document.hidden) add("blur", ms);
   });
 
   const scoreOf = i => {
@@ -175,13 +183,14 @@
         <div class="kpi"><b>${S.h1.length} · ${S.h2.length} · ${S.h3.length}</b><span>հուշում 1 · 2 · 3</span></div>
         <div class="kpi"><b>${wrongs}</b><span>սխալ պատասխան</span></div>
         <div class="kpi"><b>${fmtTime(S.t1 - S.t0)}</b><span>ժամանակ</span></div>
-        <div class="kpi${sum(S.away) ? " alert" : ""}"><b>${sum(S.away)}</b><span>անգամ դուրս է եկել էջից (${fmtAway(sum(S.awayMs))})</span></div>
+        <div class="kpi${sum(S.away) ? " alert" : ""}"><b>${sum(S.away)}</b><span>↗ անգամ դուրս է եկել էջից (${fmtAway(sum(S.awayMs))})</span></div>
+        <div class="kpi"><b>${sum(S.blur)}</b><span>⇄ անգամ անցել է այլ պատուհան կամ ծրագիր (${fmtAway(sum(S.blurMs))})</span></div>
       </div>
       <div class="rows">${G.tasks.map((t, i) => {
         const ico = S.h3.includes(i) ? "3" : S.h2.includes(i) ? "2" : S.h1.includes(i) ? "1" : "✓";
-        return `<div class="row"><span class="ico" title="${ico === "✓" ? "առանց հուշման" : "հուշում " + ico}">${ico}</span><span>${i + 1}. ${esc(t.t)} <span class="legend">· ${esc(t.topic)}</span>${S.away[i] ? ` <span class="awayx" title="էջից դուրս ${fmtAway(S.awayMs[i] || 0)}">↗ ${S.away[i]}</span>` : ""}</span><span class="pts">${pts[i]}</span><span class="bar2"><i style="width:${pts[i]}%"></i></span></div>`;
+        return `<div class="row"><span class="ico" title="${ico === "✓" ? "առանց հուշման" : "հուշում " + ico}">${ico}</span><span>${i + 1}. ${esc(t.t)} <span class="legend">· ${esc(t.topic)}</span>${S.away[i] ? ` <span class="awayx" title="էջից դուրս ${fmtAway(S.awayMs[i] || 0)}">↗ ${S.away[i]}</span>` : ""}${S.blur[i] ? ` <span class="blurx" title="այլ պատուհան ${fmtAway(S.blurMs[i] || 0)}">⇄ ${S.blur[i]}</span>` : ""}</span><span class="pts">${pts[i]}</span><span class="bar2"><i style="width:${pts[i]}%"></i></span></div>`;
       }).join("")}</div>
-      <p class="legend">✓ = առանց հուշման, 1/2/3 = օգտագործված ամենամեծ հուշումը։ Միավորներ՝ 100, հուշում 1 −10, հուշում 2 −30, հուշում 3 −60, ամեն սխալ −5 (առավելագույնը −20)։ ↗ = քանի անգամ է խաղացողը անցել այլ ներդիր կամ ծալել պատուհանը այդ առաջադրանքի ժամանակ։ ${esc(date)}</p>
+      <p class="legend">✓ = առանց հուշման, 1/2/3 = օգտագործված ամենամեծ հուշումը։ Միավորներ՝ 100, հուշում 1 −10, հուշում 2 −30, հուշում 3 −60, ամեն սխալ −5 (առավելագույնը −20)։ ↗ = քանի անգամ է խաղացողը անցել այլ ներդիր կամ ծալել պատուհանը, ⇄ = քանի անգամ է անցել այլ պատուհան կամ ծրագիր (օր.՝ DBeaver/SQLyog) այդ առաջադրանքի ժամանակ (1,5 վայրկյանից երկար)։ ${esc(date)}</p>
       <div class="acts">
         <button class="btn" type="button" id="cpy">Պատճենել արդյունքը</button>
         <button class="btn ghost" type="button" id="prn">Տպել / PDF</button>
@@ -195,8 +204,8 @@
     const payload = () => ({
       game: G.id, student: ME.name.trim().slice(0, 60), group_code: ME.group.trim().slice(0, 20), tool,
       score: total, max_score: max, stars, alone, h1: S.h1.length, h2: S.h2.length, h3: S.h3.length, wrongs,
-      away_count: sum(S.away), away_ms: sum(S.awayMs), duration_ms: Math.max(0, S.t1 - S.t0),
-      tasks: G.tasks.map((t, i) => ({ n: i + 1, t: t.t, pts: pts[i], hint: S.h3.includes(i) ? 3 : S.h2.includes(i) ? 2 : S.h1.includes(i) ? 1 : 0, wrong: S.wrong[i] || 0, away: S.away[i] || 0, away_ms: S.awayMs[i] || 0 }))
+      away_count: sum(S.away), away_ms: sum(S.awayMs), blur_count: sum(S.blur), blur_ms: sum(S.blurMs), duration_ms: Math.max(0, S.t1 - S.t0),
+      tasks: G.tasks.map((t, i) => ({ n: i + 1, t: t.t, pts: pts[i], hint: S.h3.includes(i) ? 3 : S.h2.includes(i) ? 2 : S.h1.includes(i) ? 1 : 0, wrong: S.wrong[i] || 0, away: S.away[i] || 0, away_ms: S.awayMs[i] || 0, blur: S.blur[i] || 0, blur_ms: S.blurMs[i] || 0 }))
     });
     let busy = false;
     function sendState() {
@@ -216,7 +225,7 @@
     }
     if (ONLINE) { $("snd").onclick = doSend; sendState(); if (meOk() && !S.sent) doSend(); }
     $("cpy").onclick = async () => {
-      const txt = `${ME.name || "Ուսանող"}${ME.group ? " (" + ME.group + ")" : ""} — ${G.title}\n${total}/${max} միավոր (${Math.round(pct * 100)}%), ${"★".repeat(stars)}\nԱռանց հուշման՝ ${alone}/${N}, սխալներ՝ ${wrongs}, ժամանակ՝ ${fmtTime(S.t1 - S.t0)}\nԷջից դուրս՝ ${sum(S.away)} անգամ (${fmtAway(sum(S.awayMs))})\n${date}`;
+      const txt = `${ME.name || "Ուսանող"}${ME.group ? " (" + ME.group + ")" : ""} — ${G.title}\n${total}/${max} միավոր (${Math.round(pct * 100)}%), ${"★".repeat(stars)}\nԱռանց հուշման՝ ${alone}/${N}, սխալներ՝ ${wrongs}, ժամանակ՝ ${fmtTime(S.t1 - S.t0)}\n↗ Էջից դուրս՝ ${sum(S.away)} անգամ (${fmtAway(sum(S.awayMs))}), ⇄ այլ պատուհան՝ ${sum(S.blur)} անգամ (${fmtAway(sum(S.blurMs))})\n${date}`;
       try { await navigator.clipboard.writeText(txt); $("cmsg").className = "msg good"; $("cmsg").textContent = "Պատճենված է։"; }
       catch (e) { $("cmsg").className = "msg bad"; $("cmsg").textContent = "Չստացվեց պատճենել. արա սքրինշոթ։"; }
     };

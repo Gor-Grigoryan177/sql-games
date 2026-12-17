@@ -104,11 +104,11 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
       <thead><tr>
         <th data-k="created_at">Ամսաթիվ</th><th data-k="student">Ուսանող</th><th data-k="group_code">Խումբ</th><th data-k="game">Խաղ</th>
         <th data-k="pct" class="num">Միավոր</th><th data-k="stars">★</th><th data-k="hints" class="num">Հուշում 1·2·3</th>
-        <th data-k="wrongs" class="num">Սխալ</th><th data-k="away_count" class="num">Դուրս էջից</th><th data-k="duration_ms" class="num">Ժամանակ</th><th></th>
+        <th data-k="wrongs" class="num">Սխալ</th><th data-k="away_count" class="num" title="այլ ներդիր կամ ծալված պատուհան">↗ Դուրս էջից</th><th data-k="blur_count" class="num" title="այլ պատուհան կամ ծրագիր (նաև DBeaver/SQLyog)">⇄ Այլ պատուհան</th><th data-k="duration_ms" class="num">Ժամանակ</th><th></th>
       </tr></thead>
       <tbody id="tb"></tbody>
     </table></div>
-    <p class="note">Սեղմիր տողի վրա՝ տեսնելու ամեն առաջադրանքի մանրամասները։ «Դուրս էջից» = քանի անգամ է ուսանողը խաղի ժամանակ անցել այլ ներդիր կամ ծալել պատուհանը (1,5 վայրկյանից երկար)։ Տվյալները թարմանում են ամեն 30 վայրկյանը մեկ։</p>
+    <p class="note">Սեղմիր տողի վրա՝ տեսնելու ամեն առաջադրանքի մանրամասները։ «↗ Դուրս էջից» = քանի անգամ է ուսանողը խաղի ժամանակ անցել այլ ներդիր կամ ծալել պատուհանը (ամենակասկածելին)։ «⇄ Այլ պատուհան» = քանի անգամ է անցել այլ պատուհան կամ ծրագիր, այդ թվում DBeaver/SQLyog, որը խաղի համար անհրաժեշտ է։ Հաշվվում է միայն 1,5 վայրկյանից երկարը։ Տվյալները թարմանում են ամեն 30 վայրկյանը մեկ։</p>
   </section>
 </main>
 
@@ -197,7 +197,7 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
   }
   async function load() {
     const { data, error } = await sb.from("results").select("*").order("created_at", { ascending: false }).limit(2000);
-    if (error) { $("tb").innerHTML = `<tr><td colspan="11" class="empty">Չհաջողվեց բեռնել․ ${esc(error.message)}</td></tr>`; return; }
+    if (error) { $("tb").innerHTML = `<tr><td colspan="12" class="empty">Չհաջողվեց բեռնել․ ${esc(error.message)}</td></tr>`; return; }
     rows = data.map(r => ({ ...r, pct: r.score / r.max_score, hints: r.h1 + r.h2 * 10 + r.h3 * 100 }));
     const groups = [...new Set(rows.map(r => r.group_code))].sort(), cur = $("fg").value;
     $("fg").innerHTML = '<option value="">Բոլոր խմբերը</option>' + groups.map(g => `<option ${g === cur ? "selected" : ""}>${esc(g)}</option>`).join("");
@@ -215,7 +215,7 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
     const away = v.reduce((a, r) => a + r.away_count, 0);
     $("kpis").innerHTML = `<div class="kpi"><b>${v.length}</b><span>ավարտված խաղ</span></div><div class="kpi"><b>${studs}</b><span>ուսանող</span></div>
       <div class="kpi"><b>${avg}%</b><span>միջին արդյունք</span></div><div class="kpi${away ? " alert" : ""}"><b>${away}</b><span>անգամ դուրս են եկել էջից</span></div>`;
-    if (!v.length) { $("tb").innerHTML = `<tr><td colspan="11" class="empty">${rows.length ? "Այս ֆիլտրով արդյունք չկա։" : "Դեռ ոչ մի արդյունք չկա։ Երբ ուսանողն ավարտի խաղը, այն կհայտնվի այստեղ։"}</td></tr>`; return; }
+    if (!v.length) { $("tb").innerHTML = `<tr><td colspan="12" class="empty">${rows.length ? "Այս ֆիլտրով արդյունք չկա։" : "Դեռ ոչ մի արդյունք չկա։ Երբ ուսանողն ավարտի խաղը, այն կհայտնվի այստեղ։"}</td></tr>`; return; }
     $("tb").innerHTML = v.map(r => {
       const p = Math.round(r.pct * 100);
       let h = `<tr class="r" data-id="${r.id}">
@@ -223,11 +223,12 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
         <td class="num"><span class="pct">${p}%</span><div class="small">${r.score} / ${r.max_score}</div><div class="bar2"><i style="width:${p}%"></i></div></td>
         <td class="stars">${"★".repeat(r.stars)}</td><td class="num">${r.h1} · ${r.h2} · ${r.h3}</td><td class="num">${r.wrongs}</td>
         <td class="num">${r.away_count ? `<span class="away">${r.away_count}</span><div class="small">${fmtDur(r.away_ms)}</div>` : "0"}</td>
+        <td class="num">${r.blur_count ? `${r.blur_count}<div class="small">${fmtDur(r.blur_ms || 0)}</div>` : "0"}</td>
         <td class="num">${fmtDur(r.duration_ms)}</td>
         <td><button class="del${sure === r.id ? " sure" : ""}" data-del="${r.id}" type="button">${sure === r.id ? "Հաստատել ջնջումը" : "Ջնջել"}</button></td></tr>`;
       if (open.has(r.id)) {
-        h += `<tr class="det"><td colspan="11"><table><thead><tr><th>№</th><th>Առաջադրանք</th><th class="num">Միավոր</th><th>Հուշում</th><th class="num">Սխալ</th><th class="num">Դուրս էջից</th></tr></thead><tbody>${
-          (r.tasks || []).map(t => `<tr><td>${t.n}</td><td>${esc(t.t)}</td><td class="num">${t.pts}</td><td>${t.hint ? "Հուշում " + t.hint : "—"}</td><td class="num">${t.wrong}</td><td class="num">${t.away ? `<span class="away">${t.away}</span> (${fmtDur(t.away_ms)})` : "0"}</td></tr>`).join("")
+        h += `<tr class="det"><td colspan="12"><table><thead><tr><th>№</th><th>Առաջադրանք</th><th class="num">Միավոր</th><th>Հուշում</th><th class="num">Սխալ</th><th class="num">↗ Դուրս էջից</th><th class="num">⇄ Այլ պատուհան</th></tr></thead><tbody>${
+          (r.tasks || []).map(t => `<tr><td>${t.n}</td><td>${esc(t.t)}</td><td class="num">${t.pts}</td><td>${t.hint ? "Հուշում " + t.hint : "—"}</td><td class="num">${t.wrong}</td><td class="num">${t.away ? `<span class="away">${t.away}</span> (${fmtDur(t.away_ms)})` : "0"}</td><td class="num">${t.blur ? `${t.blur} (${fmtDur(t.blur_ms || 0)})` : "0"}</td></tr>`).join("")
         }</tbody></table><div class="small">Ծրագիր՝ ${esc(r.tool || "—")}</div></td></tr>`;
       }
       return h;
@@ -245,13 +246,13 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
     const tr = e.target.closest("tr.r"); if (!tr) return;
     const id = +tr.dataset.id; open.has(id) ? open.delete(id) : open.add(id); sure = null; draw();
   };
-  const alertRow = m => { $("tb").insertAdjacentHTML("afterbegin", `<tr><td colspan="11" class="msg bad">${esc(m)}</td></tr>`); };
+  const alertRow = m => { $("tb").insertAdjacentHTML("afterbegin", `<tr><td colspan="12" class="msg bad">${esc(m)}</td></tr>`); };
   document.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => { const k = th.dataset.k; sortD = sortK === k ? -sortD : (k === "student" || k === "group_code" || k === "game" ? 1 : -1); sortK = k; draw(); });
   ["fg", "fgame"].forEach(id => $(id).onchange = draw); $("fq").oninput = draw; $("rf").onclick = load;
   $("csv").onclick = () => {
-    const head = ["Ամսաթիվ", "Ուսանող", "Խումբ", "Խաղ", "Միավոր", "Առավելագույն", "%", "Աստղ", "Հուշում 1", "Հուշում 2", "Հուշում 3", "Սխալ", "Դուրս էջից (անգամ)", "Դուրս էջից (վրկ)", "Ժամանակ (վրկ)", "Ծրագիր"];
+    const head = ["Ամսաթիվ", "Ուսանող", "Խումբ", "Խաղ", "Միավոր", "Առավելագույն", "%", "Աստղ", "Հուշում 1", "Հուշում 2", "Հուշում 3", "Սխալ", "Դուրս էջից (անգամ)", "Դուրս էջից (վրկ)", "Այլ պատուհան (անգամ)", "Այլ պատուհան (վրկ)", "Ժամանակ (վրկ)", "Ծրագիր"];
     const q = s => `"${String(s).replace(/"/g, '""')}"`;
-    const lines = view().map(r => [new Date(r.created_at).toLocaleString("hy-AM"), r.student, r.group_code, GAMES[r.game] || r.game, r.score, r.max_score, Math.round(r.pct * 100), r.stars, r.h1, r.h2, r.h3, r.wrongs, r.away_count, Math.round(r.away_ms / 1000), Math.round(r.duration_ms / 1000), r.tool || ""].map(q).join(","));
+    const lines = view().map(r => [new Date(r.created_at).toLocaleString("hy-AM"), r.student, r.group_code, GAMES[r.game] || r.game, r.score, r.max_score, Math.round(r.pct * 100), r.stars, r.h1, r.h2, r.h3, r.wrongs, r.away_count, Math.round(r.away_ms / 1000), r.blur_count || 0, Math.round((r.blur_ms || 0) / 1000), Math.round(r.duration_ms / 1000), r.tool || ""].map(q).join(","));
     const blob = new Blob(["﻿" + [head.map(q).join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "sql-games-results.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };

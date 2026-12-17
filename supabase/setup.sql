@@ -101,3 +101,7 @@ create policy "teacher avatar update" on storage.objects
   for update to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text)
   with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- 6) ⇄ այլ պատուհան / ծրագիր անցնելը (DBeaver, SQLyog, chat…)
+alter table public.results add column if not exists blur_count int not null default 0 check (blur_count between 0 and 5000);
+alter table public.results add column if not exists blur_ms bigint not null default 0 check (blur_ms >= 0);
