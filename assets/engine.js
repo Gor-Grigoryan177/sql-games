@@ -68,7 +68,11 @@
   const meOk = () => ME.name.trim().length >= 2 && ME.group.trim().length >= 1;
   /* ---------- տվյալների տարբերակներ. նույն առաջադրանքները, տարբեր թվեր բազայում ---------- */
   const VN = G.variants || 0;
-  const variantFor = name => VN ? (hash(name.trim().toLowerCase()) % VN) + 1 : 0;
+  // the variant moves on every VDAYS days (Yerevan time): the same person gets the next variant in the cycle,
+  // so after 3 days it is always a different one. Fixed for the whole game once "Start" is pressed.
+  const VDAYS = 3;
+  const periodNow = () => Math.floor(Math.floor((Date.now() + 4 * 3600e3) / 864e5) / VDAYS);
+  const variantFor = name => VN ? ((hash(name.trim().toLowerCase()) + periodNow()) % VN) + 1 : 0;
   // fixed once the game starts; older games started before variants existed use variant 1
   const curV = () => !VN ? 0 : S.variant || (S.started ? 1 : (meOk() ? variantFor(ME.name) : 0));
   const vf = x => String(x).replace(/\{V\}/g, curV() || "?");
@@ -274,7 +278,7 @@
         <p class="msg" id="sm" role="status"></p>
       </form>`;
     const showV = () => { if (!VN || !ONLINE) return; ME.name = $("sn").value; ME.group = $("sg").value.trim();
-      $("vb").innerHTML = meOk() ? `Քո տարբերակը՝ <b>${variantFor(ME.name)}</b> — ներբեռնիր դրա բազան աջ կողմում` : ""; sideTool(); };
+      $("vb").innerHTML = meOk() ? `Քո տարբերակը՝ <b>${variantFor(ME.name)}</b> — ներբեռնիր դրա բազան աջ կողմում հենց հիմա<br><span class="small">Տարբերակը փոխվում է ${VDAYS} օրը մեկ, բայց խաղը սկսելուց հետո քոնը չի փոխվի։</span>` : ""; sideTool(); };
     if (VN && ONLINE) { $("sn").oninput = showV; $("sg").oninput = showV; showV(); }
     $("sf").onsubmit = e => {
       e.preventDefault();
