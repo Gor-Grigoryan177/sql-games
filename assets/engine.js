@@ -130,7 +130,6 @@
       <div class="box"><h3>Հուշումների շանսեր</h3><div id="chances"></div>
         <p class="small">Շանսերը ամբողջ խաղի համար են։ Նույն առաջադրանքում արդեն բացված հուշումը նորից նայելը շանս չի ծախսում։ Ամեն հուշում և սխալ պատասխան մի քիչ նվազեցնում է միավորները։</p></div>
       <div class="box"><h3>Բազայի աղյուսակները</h3><div id="schema"></div></div>
-      <button class="reset" id="reset" type="button">Սկսել խաղը նորից</button>
     </aside>
   </main>`;
 
@@ -261,7 +260,7 @@
       e.preventDefault();
       if (ONLINE) {
         ME.name = $("sn").value.trim(); ME.group = $("sg").value.trim(); saveMe();
-        if (!meOk()) { $("sm").className = "msg bad"; $("sm").textContent = "Գրիր անունը (առնվազն 2 տառ) և խումբը։"; return; }
+        if (!meOk()) { $("sm").className = "msg bad"; $("sm").textContent = "Գրիր անունդ, ազգանունդ և խումբը։"; return; }
       }
       S.started = true; S.t0 = Date.now(); S.name = ME.name; save(); render();
       $("case").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -294,7 +293,7 @@
 
     if (ONLINE && $("idf")) $("idf").onsubmit = e => {
       e.preventDefault(); ME.name = $("idn").value.trim(); ME.group = $("idg").value.trim(); saveMe();
-      if (!meOk()) { $("idm").className = "msg bad"; $("idm").textContent = "Գրիր անունը (առնվազն 2 տառ) և խումբը։"; return; }
+      if (!meOk()) { $("idm").className = "msg bad"; $("idm").textContent = "Գրիր անունդ, ազգանունդ և խումբը։"; return; }
       render();
     };
     if (ONLINE && $("idx")) $("idx").onclick = () => { ME.group = ""; saveMe(); render(); };
@@ -327,7 +326,6 @@
       }
     };
   }
-  $("reset").onclick = () => { S = fresh(); save(); location.reload(); };
   sideTool();
   render();
 })();
