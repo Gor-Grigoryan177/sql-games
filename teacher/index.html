@@ -48,6 +48,15 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
 .del{background:none;border:0;color:var(--mute);cursor:pointer;font:inherit;font-size:13px;text-decoration:underline}
 .del.sure{color:var(--red);font-weight:800}
 .empty{padding:40px;text-align:center;color:var(--mute)}
+.lb{background:var(--card);border-radius:8px;padding:16px 18px;margin-bottom:16px}
+.lb h2{margin:0 0 4px;font-size:18px}.lb .small{margin-bottom:10px}
+.lb ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px}
+.lb li{display:grid;grid-template-columns:34px 1fr auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:6px;background:#1f1f1f}
+.lb li .pl{font-weight:800;text-align:center;font-size:16px}.lb li .who2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb li .who2 small{display:block;color:var(--mute);font-size:12px}
+.lb li .sc{font-weight:800;color:var(--acc);font-variant-numeric:tabular-nums}.lb li .tm{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.lb li.p1{outline:1.5px solid #ffd166}.rk{display:block;color:var(--acc);font-size:12px;font-weight:600}
+@media(max-width:760px){.lb ol{grid-template-columns:1fr}}
 .me{display:flex;align-items:center;gap:10px}
 .ava{width:44px;height:44px;border-radius:50%;background:#3a3a3a center/cover no-repeat;border:2px solid var(--acc);color:var(--acc);font-weight:800;display:grid;place-items:center;cursor:pointer;padding:0;font:inherit;font-size:16px;overflow:hidden}
 .ava.big{width:120px;height:120px;font-size:40px;cursor:default}
@@ -100,6 +109,7 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
       <button class="btn ghost" type="button" id="csv">Ներբեռնել CSV</button>
     </div>
     <div class="kpis" id="kpis"></div>
+    <section class="lb" id="lbd" aria-labelledby="lbt"></section>
     <div class="tw"><table>
       <thead><tr>
         <th data-k="created_at">Ամսաթիվ</th><th data-k="student">Ուսանող</th><th data-k="group_code">Խումբ</th><th data-k="game">Խաղ</th>
@@ -124,6 +134,23 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
   }
   const sb = window.supabase.createClient(CFG.url, CFG.key);
   const GAMES = { yerevan_food: "Yerevan Food", cinema: "CineYerevan", detective2: "SQL դետեկտիվ" };
+  const TOP = { yerevan_food: ["Մենեջեր", "Yerevan Food-ի տնօրեն"], cinema: ["Ծրագրավար", "CineYerevan-ի տնօրեն"], detective2: ["Ավագ քննիչ", "Շերլոկ SQL"] };
+  const rankOf = r => (TOP[r.game] || ["", ""])[r.score / r.max_score >= 0.85 ? 1 : 0];
+  // leaderboard: best attempt per student and game, more points first, faster first on a tie
+  function leaders(v) {
+    const best = new Map();
+    v.forEach(r => {
+      const k = r.student.trim().toLowerCase() + "|" + r.group_code + "|" + r.game, b = best.get(k);
+      if (!b || r.pct > b.pct || (r.pct === b.pct && r.duration_ms < b.duration_ms)) best.set(k, r);
+    });
+    return [...best.values()].sort((a, b) => b.pct - a.pct || a.duration_ms - b.duration_ms).slice(0, 10);
+  }
+  function drawLb(v) {
+    const L = leaders(v), medal = ["🥇", "🥈", "🥉"];
+    const scope = [$("fg").value ? "խումբ " + $("fg").value : "բոլոր խմբերը", $("fgame").value ? GAMES[$("fgame").value] : "բոլոր խաղերը"].join(" · ");
+    $("lbd").innerHTML = `<h2 id="lbt">🏆 Լավագույն 10-ը</h2><p class="small">${esc(scope)} · ով ավելի շատ միավոր ունի, նա առաջինն է, հավասարության դեպքում՝ ով ավելի արագ է ավարտել։ Ուսանողը իր լավագույն արդյունքով։ Տեսանելի է միայն ուսուցչին։</p>` +
+      (L.length ? `<ol>${L.map((r, i) => `<li class="p${i + 1}"><span class="pl">${medal[i] || i + 1}</span><span class="who2">${esc(r.student)}<small>${esc(r.group_code)} · ${esc(GAMES[r.game] || r.game)} · ${esc(rankOf(r))}</small></span><span class="sc">${Math.round(r.pct * 100)}%</span><span class="tm">${fmtDur(r.duration_ms)}</span></li>`).join("")}</ol>` : '<p class="small">Դեռ արդյունքներ չկան։</p>');
+  }
   const M = ["հնվ", "փտր", "մրտ", "ապր", "մյս", "հնս", "հլս", "օգս", "սեպ", "հոկ", "նոյ", "դեկ"];
   const fmtDate = s => { const d = new Date(s); return `${d.getDate()} ${M[d.getMonth()]}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
   const fmtDur = ms => { const s = Math.round(ms / 1000); if (s < 60) return s + " վ"; const m = Math.floor(s / 60); return m < 60 ? `${m} ր ${s % 60} վ` : `${Math.floor(m / 60)} ժ ${m % 60} ր`; };
@@ -210,6 +237,7 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
   }
   function draw() {
     const v = view();
+    drawLb(v);
     const studs = new Set(v.map(r => r.student.toLowerCase() + "|" + r.group_code)).size;
     const avg = v.length ? Math.round(v.reduce((a, r) => a + r.pct, 0) / v.length * 100) : 0;
     const away = v.reduce((a, r) => a + r.away_count, 0);
@@ -219,7 +247,7 @@ tbody tr.r{cursor:pointer}tbody tr.r:hover{background:#2e2e2e}
     $("tb").innerHTML = v.map(r => {
       const p = Math.round(r.pct * 100);
       let h = `<tr class="r" data-id="${r.id}">
-        <td>${fmtDate(r.created_at)}</td><td><b>${esc(r.student)}</b></td><td>${esc(r.group_code)}</td><td>${esc(GAMES[r.game] || r.game)}</td>
+        <td>${fmtDate(r.created_at)}</td><td><b>${esc(r.student)}</b><span class="rk">🎖 ${esc(rankOf(r))}</span></td><td>${esc(r.group_code)}</td><td>${esc(GAMES[r.game] || r.game)}</td>
         <td class="num"><span class="pct">${p}%</span><div class="small">${r.score} / ${r.max_score}</div><div class="bar2"><i style="width:${p}%"></i></div></td>
         <td class="stars">${"★".repeat(r.stars)}</td><td class="num">${r.h1} · ${r.h2} · ${r.h3}</td><td class="num">${r.wrongs}</td>
         <td class="num">${r.away_count ? `<span class="away">${r.away_count}</span><div class="small">${fmtDur(r.away_ms)}</div>` : "0"}</td>

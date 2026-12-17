@@ -153,9 +153,16 @@
     const r = [["Հուշում 1՝ գաղափար", "∞", 0], ["Հուշում 2՝ կիսատ կոդ", left2() + " / " + MAX2, left2() <= 0], ["Հուշում 3՝ պատրաստի պատասխան", left3() + " / " + MAX3, left3() <= 0]];
     $("chances").innerHTML = r.map(([n, v, z]) => `<div class="ch">${n}<b class="${z ? "zero" : ""}">${v}</b></div>`).join("");
   }
+  /* ---------- կոչումներ. աճում են առաջընթացի հետ, վերջնականը կախված է միավորներից ---------- */
+  const RANKS = G.ranks || {
+    yerevan_food: ["Նոր առաքիչ", "Ավագ առաքիչ", "Մենեջեր", "Yerevan Food-ի տնօրեն"],
+    cinema: ["Գանձապահ", "Ադմինիստրատոր", "Ծրագրավար", "CineYerevan-ի տնօրեն"],
+    detective2: ["Ստաժոր", "Քննիչ", "Ավագ քննիչ", "Շերլոկ SQL"]
+  }[G.id] || ["Ստաժոր", "Վերլուծաբան", "Ավագ վերլուծաբան", "SQL վարպետ"];
+  const rankAt = (lvl, pct) => lvl >= N ? RANKS[pct >= 0.85 ? 3 : 2] : RANKS[lvl >= N * 2 / 3 ? 2 : lvl >= N / 3 ? 1 : 0];
   function meter() {
     $("meter").innerHTML = G.tasks.map((_, i) => `<i class="${i < S.lvl ? "on" : i === S.lvl ? "cur" : ""}"></i>`).join("");
-    $("meterTxt").textContent = S.lvl >= N ? `Բոլոր ${N} առաջադրանքները կատարված են` : `Առաջադրանք ${S.lvl + 1} / ${N}`;
+    $("meterTxt").textContent = S.lvl >= N ? `Բոլոր ${N} առաջադրանքները կատարված են` : `Առաջադրանք ${S.lvl + 1} / ${N} · Կոչում՝ ${rankAt(S.lvl)}`;
   }
   const paint = (s, gaps) => {
     let h = esc(s).replace(/(--[^\n]*)/g, '<span class="c">$1</span>');
@@ -177,6 +184,7 @@
     $("case").outerHTML = `<article class="cert" id="case" aria-live="polite">
       <div class="kick">ՎԿԱՅԱԿԱՆ · ${esc(G.badge)}</div>
       <h2>${esc(G.finale.title)}</h2>
+      <p><span class="rank" title="${RANKS.map(esc).join(" → ")}">🎖 Քո կոչումը՝ ${esc(rankAt(N, pct))}</span></p>
       <p class="story">${esc(G.finale.text)}</p>
       <div class="who"><input id="who" placeholder="Անուն Ազգանուն" aria-label="Անուն" value="${esc(ME.name)}">${ONLINE ? `<input id="grp" class="grp" placeholder="Խումբ (օր.՝ PWA-2)" aria-label="Խումբ" value="${esc(ME.group)}">` : ""}</div>
       <div class="stars" aria-label="${stars} աստղ 3-ից">${[1, 2, 3].map(n => n <= stars ? "★" : '<span class="off">★</span>').join("")}</div>
@@ -228,7 +236,7 @@
     }
     if (ONLINE) { $("snd").onclick = doSend; sendState(); if (meOk() && !S.sent) doSend(); }
     $("cpy").onclick = async () => {
-      const txt = `${ME.name || "Ուսանող"}${ME.group ? " (" + ME.group + ")" : ""} — ${G.title}\n${total}/${max} միավոր (${Math.round(pct * 100)}%), ${"★".repeat(stars)}\nԱռանց հուշման՝ ${alone}/${N}, սխալներ՝ ${wrongs}, ժամանակ՝ ${fmtTime(S.t1 - S.t0)}\n↗ Էջից դուրս՝ ${sum(S.away)} անգամ (${fmtAway(sum(S.awayMs))}), ⇄ այլ պատուհան՝ ${sum(S.blur)} անգամ (${fmtAway(sum(S.blurMs))})\n${date}`;
+      const txt = `${ME.name || "Ուսանող"}${ME.group ? " (" + ME.group + ")" : ""} — ${G.title}\nԿոչում՝ ${rankAt(N, pct)}\n${total}/${max} միավոր (${Math.round(pct * 100)}%), ${"★".repeat(stars)}\nԱռանց հուշման՝ ${alone}/${N}, սխալներ՝ ${wrongs}, ժամանակ՝ ${fmtTime(S.t1 - S.t0)}\n↗ Էջից դուրս՝ ${sum(S.away)} անգամ (${fmtAway(sum(S.awayMs))}), ⇄ այլ պատուհան՝ ${sum(S.blur)} անգամ (${fmtAway(sum(S.blurMs))})\n${date}`;
       try { await navigator.clipboard.writeText(txt); $("cmsg").className = "msg good"; $("cmsg").textContent = "Պատճենված է։"; }
       catch (e) { $("cmsg").className = "msg bad"; $("cmsg").textContent = "Չստացվեց պատճենել. արա սքրինշոթ։"; }
     };
@@ -318,9 +326,12 @@
       if (/^\s*(select|with|create|explain|call|start|insert|drop|grant|revoke|show|update|delete)\b(\s+\S+){2,}/i.test(v)) { m.className = "msg bad"; m.textContent = "Սա հարցում է։ Գործարկիր այն " + T().name + "-ում, իսկ այստեղ գրիր միայն արդյունքը։"; return; }
       if (l.a.includes(hash(v))) {
         m.className = "msg good"; m.textContent = G.okText || "Ճիշտ է։";
+        const before = rankAt(S.lvl), after = S.lvl + 1 < N ? rankAt(S.lvl + 1) : null;
+        if (after && after !== before) m.textContent += ` 🎖 Նոր կոչում՝ ${after}։`;
         setTimeout(() => { S.lvl++; render(); $("case").scrollIntoView({ behavior: "smooth", block: "start" }); }, 900);
       } else {
         S.wrong[i] = (S.wrong[i] || 0) + 1; save();
+        const fi = $("inp"); fi.classList.remove("shake"); void fi.offsetWidth; fi.classList.add("shake");
         m.className = "msg bad";
         m.textContent = open < 3 ? "Չի համընկնում։ Ստուգիր հարցումը կամ բացիր հուշում (Հուշում 1-ը անսահմանափակ է)։" : "Չի համընկնում։ Համեմատիր քո արդյունքը 3-րդ հուշման հարցման հետ։";
       }

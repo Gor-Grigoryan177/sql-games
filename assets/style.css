@@ -131,3 +131,8 @@ kbd{font-size:13px;font-weight:600;background:var(--pink);border-radius:3px;padd
 .btn.start{font-size:18px;padding:14px 28px;margin-top:10px}
 @media(max-width:600px){.facts{grid-template-columns:1fr}}
 .startf .small{color:#6b5546}
+
+@keyframes shake{0%,100%{transform:translateX(0)}15%,55%{transform:translateX(-9px)}35%,75%{transform:translateX(9px)}90%{transform:translateX(-3px)}}
+.shake{animation:shake .45s ease;border-color:#c0392b!important}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+.rank{display:inline-block;margin:6px 0 2px;padding:6px 14px;border-radius:999px;background:#22160f;color:#ffd166;font-weight:800;font-size:15px}
