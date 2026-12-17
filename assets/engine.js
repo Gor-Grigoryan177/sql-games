@@ -68,13 +68,14 @@
   const meOk = () => ME.name.trim().length >= 2 && ME.group.trim().length >= 1;
   /* ---------- տվյալների տարբերակներ. նույն առաջադրանքները, տարբեր թվեր բազայում ---------- */
   const VN = G.variants || 0;
-  // the variant moves on every VDAYS days (Yerevan time): the same person gets the next variant in the cycle,
-  // so after 3 days it is always a different one. Fixed for the whole game once "Start" is pressed.
-  const VDAYS = 3;
-  const periodNow = () => Math.floor(Math.floor((Date.now() + 4 * 3600e3) / 864e5) / VDAYS);
-  const variantFor = name => VN ? ((hash(name.trim().toLowerCase()) + periodNow()) % VN) + 1 : 0;
+  // random variant for every new game, chosen once and kept in this browser until the game is finished
+  // ("Անցնել նորից" starts a new game with a new random variant). Games from before variants existed use 1.
+  if (VN && !S.variant) {
+    const r = (crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967296));
+    S.variant = S.started ? 1 : (r % VN) + 1; save();
+  }
   // fixed once the game starts; older games started before variants existed use variant 1
-  const curV = () => !VN ? 0 : S.variant || (S.started ? 1 : (meOk() ? variantFor(ME.name) : 0));
+  const curV = () => VN ? S.variant || 1 : 0;
   const vf = x => String(x).replace(/\{V\}/g, curV() || "?");
   const send = async payload => {
     const h = { "Content-Type": "application/json", apikey: CFG.key, Prefer: "return=minimal" };
@@ -147,9 +148,7 @@
 
   function sideTool() {
     document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === tool));
-    if (VN && !curV()) {
-      $("dl").innerHTML = `<p class="vwait">Ամեն ուսանող ստանում է իր տարբերակի բազան (${VN} տարբերակ, նույն առաջադրանքներ, տարբեր թվեր)։ Գրիր անունդ և խումբը ձախ կողմում, և այստեղ կհայտնվի քո ֆայլը։</p>`;
-    } else $("dl").innerHTML = (VN ? `<p class="vbadge">Քո տարբերակը՝ <b>${curV()}</b></p>` : "") + ["dbeaver", "sqlyog"].map(k => {
+    $("dl").innerHTML = (VN ? `<p class="vbadge">Քո տարբերակը՝ <b>${curV()}</b></p>` : "") + ["dbeaver", "sqlyog"].map(k => {
       const f = G.files[k], name = vf(f.name), href = vf(f.href);
       return `<div class="dlc ${k === tool ? "on" : "off"}"><strong>${TOOLS[k].name}-ի համար${k === tool ? " ✓" : ""}</strong>
         <span class="file">${esc(name)}</span>
@@ -189,6 +188,7 @@
     const pts = G.tasks.map((_, i) => scoreOf(i));
     const total = pts.reduce((a, b) => a + b, 0), max = N * 100, pct = total / max;
     const stars = pct >= 0.85 ? 3 : pct >= 0.6 ? 2 : 1;
+    const idLocked = ONLINE ? meOk() : ME.name.trim().length >= 2;   // name/group cannot be changed once the results are shown
     const alone = G.tasks.filter((_, i) => !S.h1.includes(i) && !S.h2.includes(i) && !S.h3.includes(i)).length;
     const wrongs = Object.values(S.wrong).reduce((a, b) => a + b, 0);
     const M = ["հունվարի", "փետրվարի", "մարտի", "ապրիլի", "մայիսի", "հունիսի", "հուլիսի", "օգոստոսի", "սեպտեմբերի", "հոկտեմբերի", "նոյեմբերի", "դեկտեմբերի"];
@@ -198,7 +198,7 @@
       <h2>${esc(G.finale.title)}</h2>
       <p><span class="rank" title="${RANKS.map(esc).join(" → ")}">🎖 Քո կոչումը՝ ${esc(rankAt(N, pct))}</span>${VN ? ` <span class="rank vrank">Տարբերակ ${curV() || 1}</span>` : ""}</p>
       <p class="story">${esc(G.finale.text)}</p>
-      <div class="who"><input id="who" placeholder="Անուն Ազգանուն" aria-label="Անուն" value="${esc(ME.name)}">${ONLINE ? `<input id="grp" class="grp" placeholder="Խումբ (օր.՝ PWA-2)" aria-label="Խումբ" value="${esc(ME.group)}">` : ""}</div>
+      ${idLocked ? `<div class="who locked"><span class="nm">${esc(ME.name.trim())}</span>${ONLINE ? `<span class="nm grp">${esc(ME.group.trim())}</span>` : ""}</div>` : `<div class="who"><input id="who" placeholder="Անուն Ազգանուն" aria-label="Անուն" value="${esc(ME.name)}">${ONLINE ? `<input id="grp" class="grp" placeholder="Խումբ (օր.՝ PWA-2)" aria-label="Խումբ" value="${esc(ME.group)}">` : ""}</div>`}
       <div class="stars" aria-label="${stars} աստղ 3-ից">${[1, 2, 3].map(n => n <= stars ? "★" : '<span class="off">★</span>').join("")}</div>
       <div class="kpis">
         <div class="kpi"><b>${total} / ${max}</b><span>միավոր (${Math.round(pct * 100)}%)</span></div>
@@ -222,8 +222,8 @@
       <p class="msg" id="cmsg" role="status"></p>
       ${ONLINE ? '<div class="sendbox"><p class="msg" id="smsg" role="status"></p><button class="btn" type="button" id="snd" hidden>Ուղարկել ուսուցչին</button></div>' : ""}
     </article>`;
-    $("who").oninput = e => { ME.name = e.target.value; S.name = ME.name; saveMe(); save(); sendState(); };
-    if (ONLINE) $("grp").oninput = e => { ME.group = e.target.value.trim(); saveMe(); sendState(); };
+    if (!idLocked) $("who").oninput = e => { ME.name = e.target.value; S.name = ME.name; saveMe(); save(); sendState(); };
+    if (ONLINE && !idLocked) $("grp").oninput = e => { ME.group = e.target.value.trim(); saveMe(); sendState(); };
     const payload = () => ({
       game: G.id, variant: VN ? curV() || 1 : null, student: ME.name.trim().slice(0, 60), group_code: ME.group.trim().slice(0, 20), tool,
       score: total, max_score: max, stars, alone, h1: S.h1.length, h2: S.h2.length, h3: S.h3.length, wrongs,
@@ -265,7 +265,7 @@
       <div class="facts"><div><b>${N}</b><span>առաջադրանք</span></div><div><b>∞ · ${MAX2} · ${MAX3}</b><span>հուշում 1 · 2 · 3</span></div><div><b>${N * 100}</b><span>առավելագույն միավոր</span></div></div>
       <p class="learn">Թեմաներ՝ <b>${topics.map(esc).join(", ")}</b></p>
       <ol class="rules">
-        <li>${VN ? `Գրիր անունդ և խումբը ներքևում. աջ կողմում կհայտնվի <b>քո տարբերակի</b> բազան (${VN} տարբերակ՝ նույն առաջադրանքներ, տարբեր թվեր)։ Ներբեռնիր այն և բաց ${T().name}-ում։` : `Նախ ներբեռնիր բազան (աջ կողմում) և բաց այն ${T().name}-ում։`}</li>
+        <li>${VN ? `Քեզ պատահականորեն ընկել է <b>տարբերակ ${curV()}</b>-ը (${VN} տարբերակ՝ նույն առաջադրանքներ, տարբեր թվեր)։ Ներբեռնիր հենց այդ բազան աջ կողմից և բաց այն ${T().name}-ում։` : `Նախ ներբեռնիր բազան (աջ կողմում) և բաց այն ${T().name}-ում։`}</li>
         <li>Ամեն առաջադրանքում գրիր SQL հարցում ${T().name}-ում, իսկ այստեղ մուտքագրիր ստացված պատասխանը։</li>
         <li>Հուշումները և սխալ պատասխանները մի քիչ նվազեցնում են միավորները։</li>
         <li>Ժամանակը սկսվում է «Սկսել» սեղմելու պահից։ Խաղի ընթացքում այլ ներդիր անցնելը (↗) և այլ պատուհան/ծրագիր անցնելը (⇄) գրանցվում են և երևում են վկայականում։</li>
@@ -277,16 +277,14 @@
         <button class="btn start" type="submit">Սկսել խաղը ▶</button>
         <p class="msg" id="sm" role="status"></p>
       </form>`;
-    const showV = () => { if (!VN || !ONLINE) return; ME.name = $("sn").value; ME.group = $("sg").value.trim();
-      $("vb").innerHTML = meOk() ? `Քո տարբերակը՝ <b>${variantFor(ME.name)}</b> — ներբեռնիր դրա բազան աջ կողմում հենց հիմա<br><span class="small">Տարբերակը փոխվում է ${VDAYS} օրը մեկ, բայց խաղը սկսելուց հետո քոնը չի փոխվի։</span>` : ""; sideTool(); };
-    if (VN && ONLINE) { $("sn").oninput = showV; $("sg").oninput = showV; showV(); }
+    if (VN) $("vb").innerHTML = `Քո տարբերակը՝ <b>${curV()}</b> — ներբեռնիր դրա բազան աջ կողմում`;
     $("sf").onsubmit = e => {
       e.preventDefault();
       if (ONLINE) {
         ME.name = $("sn").value.trim(); ME.group = $("sg").value.trim(); saveMe();
         if (!meOk()) { $("sm").className = "msg bad"; $("sm").textContent = "Գրիր անունդ, ազգանունդ և խումբը։"; return; }
       }
-      S.started = true; S.t0 = Date.now(); S.name = ME.name; S.variant = VN ? variantFor(ME.name) || 1 : 0; save(); sideTool(); render();
+      S.started = true; S.t0 = Date.now(); S.name = ME.name; save(); sideTool(); render();
       $("case").scrollIntoView({ behavior: "smooth", block: "start" });
     };
   }

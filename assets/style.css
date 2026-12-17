@@ -140,3 +140,6 @@ kbd{font-size:13px;font-weight:600;background:var(--pink);border-radius:3px;padd
 .vwait{border:1.5px dashed currentColor;border-radius:8px;padding:12px 14px;line-height:1.5;opacity:.9}
 .vbadge{font-size:15px;margin:6px 0 10px}.vbadge b{display:inline-block;min-width:30px;padding:2px 10px;border-radius:999px;background:#ffd166;color:#22160f;text-align:center;font-size:18px}
 .rank.vrank{background:#ffd166;color:#22160f}
+.cert .who.locked{align-items:flex-end}
+.cert .who.locked .nm{flex:1 1 240px;font-size:20px;font-weight:700;padding:10px 14px;border-bottom:3px solid #22160f;color:#22160f;min-height:48px;box-sizing:border-box;user-select:text}
+.cert .who.locked .nm.grp{flex:0 1 200px}
