@@ -38,10 +38,13 @@
   /* ---------- վիճակը ---------- */
   const KEY = "sqlg_" + G.id;
   const N = G.tasks.length;
-  const fresh = () => ({ lvl: 0, h1: [], h2: [], h3: [], wrong: {}, away: {}, awayMs: {}, blur: {}, blurMs: {}, t0: Date.now(), t1: 0, name: "" });
-  let S = Object.assign(fresh(), ls.get(KEY, {}));
+  const fresh = () => ({ lvl: 0, h1: [], h2: [], h3: [], wrong: {}, away: {}, awayMs: {}, blur: {}, blurMs: {}, started: false, t0: Date.now(), t1: 0, name: "" });
+  const saved = ls.get(KEY, {}) || {};
+  let S = Object.assign(fresh(), saved);
   ["h1", "h2", "h3"].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; });
   ["wrong", "away", "awayMs", "blur", "blurMs"].forEach(k => { if (typeof S[k] !== "object" || !S[k]) S[k] = {}; });
+  // games saved before the start button existed: already started if anything was done
+  if (typeof saved.started !== "boolean") S.started = S.lvl > 0 || S.h1.length > 0 || S.h2.length > 0 || S.h3.length > 0 || Object.keys(S.wrong).length > 0;
   S.lvl = Math.min(Math.max(+S.lvl || 0, 0), N);
   const save = () => ls.set(KEY, S);
   const MAX2 = G.chances.h2, MAX3 = G.chances.h3;
@@ -73,19 +76,20 @@
   // ↗ away  = page hidden: another browser tab, minimised window (strong signal)
   // ⇄ blur  = page still visible but another window/app has focus (DBeaver, SQLyog, chat…)
   let goneAt = 0, blurAt = 0;
+  const playing = () => S.started && S.lvl < N;
   const note = () => { const el = $("awaynote"); if (el) el.textContent = awayNote(); };
   const add = (k, ms) => { const i = S.lvl; S[k][i] = (S[k][i] || 0) + 1; S[k + "Ms"][i] = (S[k + "Ms"][i] || 0) + ms; save(); note(); };
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) { blurAt = 0; if (S.lvl < N && !goneAt) goneAt = Date.now(); return; }
+    if (document.hidden) { blurAt = 0; if (playing() && !goneAt) goneAt = Date.now(); return; }
     if (!goneAt) return;
     const ms = Date.now() - goneAt; goneAt = 0;
-    if (ms >= 1500 && S.lvl < N) add("away", ms);
+    if (ms >= 1500 && playing()) add("away", ms);
   });
-  window.addEventListener("blur", () => { if (!document.hidden && S.lvl < N && !blurAt && !goneAt) blurAt = Date.now(); });
+  window.addEventListener("blur", () => { if (!document.hidden && playing() && !blurAt && !goneAt) blurAt = Date.now(); });
   window.addEventListener("focus", () => {
     if (!blurAt) return;
     const ms = Date.now() - blurAt; blurAt = 0;
-    if (ms >= 1500 && S.lvl < N && !document.hidden) add("blur", ms);
+    if (ms >= 1500 && playing() && !document.hidden) add("blur", ms);
   });
 
   const scoreOf = i => {
@@ -233,12 +237,44 @@
     $("again").onclick = () => { S = fresh(); save(); location.reload(); };
   }
 
+  /* ---------- մեկնարկի էկրանը. ժամանակը և հսկողությունը սկսվում են «Սկսել» սեղմելուց ---------- */
+  function intro() {
+    const topics = [...new Set(G.tasks.map(t => t.topic.split("·")[0].trim()))];
+    $("case").innerHTML = `<div class="lvl">ԽԱՂԻ ՄԱՍԻՆ<span class="topic">${esc(G.diffLabel)}</span></div>
+      <h2>${esc(G.title)}</h2>
+      <p class="story">${esc(G.lead)}</p>
+      <div class="facts"><div><b>${N}</b><span>առաջադրանք</span></div><div><b>∞ · ${MAX2} · ${MAX3}</b><span>հուշում 1 · 2 · 3</span></div><div><b>${N * 100}</b><span>առավելագույն միավոր</span></div></div>
+      <p class="learn">Թեմաներ՝ <b>${topics.map(esc).join(", ")}</b></p>
+      <ol class="rules">
+        <li>Նախ ներբեռնիր բազան (աջ կողմում) և բաց այն ${T().name}-ում։</li>
+        <li>Ամեն առաջադրանքում գրիր SQL հարցում ${T().name}-ում, իսկ այստեղ մուտքագրիր ստացված պատասխանը։</li>
+        <li>Հուշումները և սխալ պատասխանները մի քիչ նվազեցնում են միավորները։</li>
+        <li>Ժամանակը սկսվում է «Սկսել» սեղմելու պահից։ Խաղի ընթացքում այլ ներդիր անցնելը (↗) և այլ պատուհան/ծրագիր անցնելը (⇄) գրանցվում են և երևում են վկայականում։</li>
+      </ol>
+      <form class="startf" id="sf">
+        ${ONLINE ? `<div class="idrow"><input id="sn" placeholder="Անուն Ազգանուն" aria-label="Անուն" value="${esc(ME.name)}"><input id="sg" placeholder="Խումբ (օր.՝ PWA-2)" aria-label="Խումբ" value="${esc(ME.group)}"></div>
+        <p class="small">Անունն ու խումբը պետք են, որ խաղի վերջում արդյունքը ինքնաբերաբար գնա ուսուցչին։</p>` : ""}
+        <button class="btn start" type="submit">Սկսել խաղը ▶</button>
+        <p class="msg" id="sm" role="status"></p>
+      </form>`;
+    $("sf").onsubmit = e => {
+      e.preventDefault();
+      if (ONLINE) {
+        ME.name = $("sn").value.trim(); ME.group = $("sg").value.trim(); saveMe();
+        if (!meOk()) { $("sm").className = "msg bad"; $("sm").textContent = "Գրիր անունը (առնվազն 2 տառ) և խումբը։"; return; }
+      }
+      S.started = true; S.t0 = Date.now(); S.name = ME.name; save(); render();
+      $("case").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+  }
+
   /* ---------- առաջադրանքը ---------- */
   function render() {
     meter(); chances(); save();
     if (G.hero) { try { G.hero($("hero"), S.lvl, N); } catch (e) {} }
     if (S.lvl >= N) { results(); return; }
     if ($("case").classList.contains("cert")) $("case").outerHTML = '<article class="case" id="case" aria-live="polite"></article>';
+    if (!S.started) { intro(); return; }
     const i = S.lvl, l = G.tasks[i];
     const tpl = forTool(l, l.tpl), sql = forTool(l, l.sql);
     let open = 0;

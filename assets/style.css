@@ -121,3 +121,13 @@ kbd{font-size:13px;font-weight:600;background:var(--pink);border-radius:3px;padd
 .sendbox .msg{margin:0}
 @media print{.sendbox button,.idcard,.iam{display:none!important}}
 .blurx{color:#6b5546;font-weight:700;white-space:nowrap}
+
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.facts div{background:rgba(0,0,0,.05);border-radius:8px;padding:12px 14px}
+.facts b{display:block;font-size:22px;line-height:1.2}.facts span{font-size:13px;opacity:.75}
+.rules{margin:10px 0 18px;padding-left:22px;line-height:1.55}.rules li{margin:4px 0}
+.startf .idrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.startf input{flex:1 1 200px;font-size:16px;padding:10px 12px;border:2px solid currentColor;border-radius:6px;background:#fff;color:#22160f;min-height:46px}
+.btn.start{font-size:18px;padding:14px 28px;margin-top:10px}
+@media(max-width:600px){.facts{grid-template-columns:1fr}}
+.startf .small{color:#6b5546}
