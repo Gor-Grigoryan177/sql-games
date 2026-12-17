@@ -38,22 +38,23 @@ window.GAME = {
   "paper": "#fffaf2",
   "pink": "#5a3b2a"
  },
+ "variants": 4,
  "files": {
   "dbeaver": {
-   "name": "yerevan_food_dbeaver.sql",
-   "href": "../db/yerevan_food_dbeaver.sql",
+   "name": "yerevan_food_v{V}_dbeaver.sql",
+   "href": "../db/yerevan_food_v{V}_dbeaver.sql",
    "steps": [
-    "Ներբեռնիր <code>yerevan_food_dbeaver.sql</code>-ը։ DBeaver-ում՝ <kbd>File</kbd> → <kbd>Open File…</kbd> → ընտրիր այն։",
+    "Ներբեռնիր <code>yerevan_food_v{V}_dbeaver.sql</code>-ը։ DBeaver-ում՝ <kbd>File</kbd> → <kbd>Open File…</kbd> → ընտրիր այն։",
     "Վերևի գործիքագոտում ընտրիր քո MySQL կապը (օրինակ՝ <b>localhost</b>)։",
     "Գործարկիր ամբողջ սկրիպտը՝ <kbd>{RUNALL}</kbd>։ Կստեղծվի <code>yerevan_food</code> բազան (ձախում թարմացրու՝ <kbd>F5</kbd>)։",
     "Ձախում ընտրիր <code>yerevan_food</code> → <kbd>SQL Editor</kbd> → <kbd>New SQL script</kbd>։ Մեկ հարցում գործարկելու համար՝ <kbd>{RUN}</kbd>։"
    ]
   },
   "sqlyog": {
-   "name": "yerevan_food_sqlyog.sql",
-   "href": "../db/yerevan_food_sqlyog.sql",
+   "name": "yerevan_food_v{V}_sqlyog.sql",
+   "href": "../db/yerevan_food_v{V}_sqlyog.sql",
    "steps": [
-    "Ներբեռնիր <code>yerevan_food_sqlyog.sql</code>-ը։ SQLyog-ում միացիր քո MySQL սերվերին (<kbd>Ctrl + M</kbd> → Connect)։",
+    "Ներբեռնիր <code>yerevan_food_v{V}_sqlyog.sql</code>-ը։ SQLyog-ում միացիր քո MySQL սերվերին (<kbd>Ctrl + M</kbd> → Connect)։",
     "<kbd>File</kbd> → <kbd>Open SQL Script…</kbd> (<kbd>Ctrl + O</kbd>) → ընտրիր ֆայլը։",
     "Գործարկիր ամբողջը՝ <kbd>{RUNALL}</kbd>։ Ձախում սեղմիր <kbd>F5</kbd>՝ <code>yerevan_food</code> բազան տեսնելու համար։",
     "Ձախում ընտրիր <code>yerevan_food</code>-ը, բացիր նոր Query ներդիր (<kbd>Ctrl + T</kbd>) և գրիր հարցումները։ Մեկ հարցում՝ <kbd>{RUN}</kbd>։"
@@ -134,7 +135,21 @@ window.GAME = {
     274866545,
     1666300065,
     2789452779
-   ]
+   ],
+   "aV": {
+    "1": [
+     2789452779
+    ],
+    "2": [
+     2789452779
+    ],
+    "3": [
+     2789452779
+    ],
+    "4": [
+     2789452779
+    ]
+   }
   },
   {
    "t": "Լավագույն առաքիչները",
@@ -147,7 +162,21 @@ window.GAME = {
    "sql": "SELECT couriers.name, COUNT(*) AS delivered\nFROM orders\nINNER JOIN couriers ON couriers.id = orders.courier_id\nWHERE orders.status = 'delivered'   -- ֆիլտրում է տողերը\nGROUP BY couriers.name              -- մեկ խումբ ամեն առաքիչի համար\nHAVING COUNT(*) > 15;               -- ֆիլտրում է խմբերը",
    "a": [
     177624
-   ]
+   ],
+   "aV": {
+    "1": [
+     177624
+    ],
+    "2": [
+     177623
+    ],
+    "3": [
+     177623
+    ],
+    "4": [
+     177624
+    ]
+   }
   },
   {
    "t": "Միջինից թանկ",
@@ -160,7 +189,21 @@ window.GAME = {
    "sql": "SELECT COUNT(*)\nFROM orders\nWHERE total_amd > (SELECT AVG(total_amd) FROM orders);\n-- փակագծերի մեջինը կատարվում է առաջինը և տալիս մեկ թիվ",
    "a": [
     5861711
-   ]
+   ],
+   "aV": {
+    "1": [
+     5861711
+    ],
+    "2": [
+     5861708
+    ],
+    "3": [
+     5861706
+    ],
+    "4": [
+     5861708
+    ]
+   }
   },
   {
    "t": "Անգործ առաքիչ",
@@ -177,7 +220,21 @@ window.GAME = {
     1007006143,
     3203214552,
     3359896820
-   ]
+   ],
+   "aV": {
+    "1": [
+     3359896820
+    ],
+    "2": [
+     3359896820
+    ],
+    "3": [
+     3359896820
+    ],
+    "4": [
+     3359896820
+    ]
+   }
   },
   {
    "t": "Գնահատականներ",
@@ -190,7 +247,21 @@ window.GAME = {
    "sql": "SELECT\n    CASE\n        WHEN rating IS NULL THEN 'չգնահատված'   -- NULL-ը առաջինը\n        WHEN rating >= 4 THEN 'լավ'\n        ELSE 'վատ'\n    END AS category,\n    COUNT(*)\nFROM orders\nWHERE status = 'delivered'\nGROUP BY category;",
    "a": [
     5861713
-   ]
+   ],
+   "aV": {
+    "1": [
+     5861713
+    ],
+    "2": [
+     5861681
+    ],
+    "3": [
+     5861712
+    ],
+    "4": [
+     5861709
+    ]
+   }
   },
   {
    "t": "Ամանորյա ցուցակ",
@@ -203,7 +274,21 @@ window.GAME = {
    "sql": "SELECT COUNT(*)\nFROM (\n    SELECT name FROM customers\n    UNION                         -- կրկնվող անունները մեկ անգամ\n    SELECT name FROM couriers\n) AS all_names;\n-- UNION ALL-ով կստացվի ավելի շատ. 2 առաքիչ նաև հաճախորդ են",
    "a": [
     5861646
-   ]
+   ],
+   "aV": {
+    "1": [
+     5861646
+    ],
+    "2": [
+     5861646
+    ],
+    "3": [
+     5861646
+    ],
+    "4": [
+     5861646
+    ]
+   }
   },
   {
    "t": "Ամենաեռուն օրը",
@@ -218,7 +303,21 @@ window.GAME = {
     811326987,
     983790176,
     4262946948
-   ]
+   ],
+   "aV": {
+    "1": [
+     4262946948
+    ],
+    "2": [
+     4262946948
+    ],
+    "3": [
+     4262946948
+    ],
+    "4": [
+     4262946948
+    ]
+   }
   },
   {
    "t": "Վիրտուալ աղյուսակ",
@@ -232,7 +331,25 @@ window.GAME = {
    "a": [
     5861577,
     5861578
-   ]
+   ],
+   "aV": {
+    "1": [
+     5861577,
+     5861578
+    ],
+    "2": [
+     5861576,
+     5861577
+    ],
+    "3": [
+     5861576,
+     5861577
+    ],
+    "4": [
+     5861576,
+     5861577
+    ]
+   }
   },
   {
    "t": "Lavash-ի պատվերների վարկանիշը",
@@ -243,6 +360,20 @@ window.GAME = {
    "h1": "ROW_NUMBER() OVER (ORDER BY orders.total_amd DESC) ամեն տողին տալիս է համար՝ 1, 2, 3… Թող միայն Lavash-ի պատվերները (WHERE orders.restaurant_id = 1) և նայիր 3-րդ տողին։",
    "tpl": "SELECT orders.id,\n       customers.name,\n       orders.total_amd,\n       ROW_NUMBER() OVER (ORDER BY orders.total_amd ____) AS place\nFROM orders\nINNER JOIN customers ON customers.id = orders.______\nWHERE orders.restaurant_id = _\nORDER BY place;",
    "sql": "SELECT orders.id,\n       customers.name,\n       orders.total_amd,\n       ROW_NUMBER() OVER (ORDER BY orders.total_amd DESC) AS place   -- 1, 2, 3...\nFROM orders\nINNER JOIN customers ON customers.id = orders.customer_id\nWHERE orders.restaurant_id = 1          -- միայն Lavash\nORDER BY place;\n-- 3-րդ տողում նայիր total_amd սյունակին",
+   "aV": {
+    "1": [
+     194230724
+    ],
+    "2": [
+     194226368
+    ],
+    "3": [
+     194259038
+    ],
+    "4": [
+     194226368
+    ]
+   },
    "a": [
     194230724,
     2113758020,
@@ -263,7 +394,21 @@ window.GAME = {
     1062540518,
     2114618330
    ],
-   "proc": true
+   "proc": true,
+   "aV": {
+    "1": [
+     2114618330
+    ],
+    "2": [
+     2112068981
+    ],
+    "3": [
+     2114506163
+    ],
+    "4": [
+     2114617241
+    ]
+   }
   },
   {
    "t": "Արագ որոնում",
@@ -276,7 +421,21 @@ window.GAME = {
    "sql": "EXPLAIN FORMAT=TRADITIONAL\nSELECT * FROM customers WHERE phone = '+374 95 025 868';\n-- type = ALL → կարդում է բոլոր տողերը\n\nCREATE INDEX idx_phone ON customers(phone);\n\nEXPLAIN FORMAT=TRADITIONAL\nSELECT * FROM customers WHERE phone = '+374 95 025 868';\n-- type-ը փոխվեց, key = idx_phone, rows = 1\n\nSHOW INDEX FROM customers;   -- idx_phone-ը ցուցակում է\n-- ջնջել՝ DROP INDEX idx_phone ON customers;",
    "a": [
     193504578
-   ]
+   ],
+   "aV": {
+    "1": [
+     193504578
+    ],
+    "2": [
+     193504578
+    ],
+    "3": [
+     193504578
+    ],
+    "4": [
+     193504578
+    ]
+   }
   },
   {
    "t": "Ավտոմատ լոգեր",
@@ -287,6 +446,20 @@ window.GAME = {
    "h1": "Տրիգերը ինքն է աշխատում ամեն INSERT-ից հետո։ NEW.id-ն նոր ավելացված պատվերի համարն է։ Ամբողջը գործարկիր մեկ անգամ՝ {RUNALL}։ Եթե թիվը սխալ է, նորից գործարկիր բազայի ֆայլը և կրկնիր։",
    "tpl": "DROP TRIGGER IF EXISTS log_new_order;\n\nCREATE ______ log_new_order\nAFTER ______ ON orders\nFOR EACH ROW\nINSERT INTO order_logs (order_id, action, created_at)\nVALUES (___.id, 'created', NOW());\n\nINSERT INTO orders VALUES (201, 5, 2, 1, NOW(), 6500, 'delivered', NULL);\nINSERT INTO orders VALUES (202, 6, 3, 2, NOW(), 4200, 'delivered', NULL);\n\nSELECT COUNT(*) FROM order_logs;\n\n-- մաքրում ենք փորձնական պատվերները, որ մյուս առաջադրանքների պատասխանները չփոխվեն\nDELETE FROM orders WHERE id IN (201, 202);",
    "sql": "DROP TRIGGER IF EXISTS log_new_order;\n\nCREATE TRIGGER log_new_order\nAFTER INSERT ON orders              -- ամեն INSERT-ից հետո\nFOR EACH ROW\nINSERT INTO order_logs (order_id, action, created_at)\nVALUES (NEW.id, 'created', NOW());  -- NEW = նոր տողը\n\nINSERT INTO orders VALUES (201, 5, 2, 1, NOW(), 6500, 'delivered', NULL);\nINSERT INTO orders VALUES (202, 6, 3, 2, NOW(), 4200, 'delivered', NULL);\n\nSELECT COUNT(*) FROM order_logs;    -- տրիգերը գրել է 2 տող\n\n-- մաքրում ենք փորձնական պատվերները, որ մյուս առաջադրանքների պատասխանները չփոխվեն\nDELETE FROM orders WHERE id IN (201, 202);",
+   "aV": {
+    "1": [
+     177623
+    ],
+    "2": [
+     177623
+    ],
+    "3": [
+     177623
+    ],
+    "4": [
+     177623
+    ]
+   },
    "a": [
     177623
    ]
@@ -300,6 +473,20 @@ window.GAME = {
    "h1": "Տրանզակցիայի մեջ արված փոփոխությունները ժամանակավոր են։ ROLLBACK-ը չեղարկում է ամեն ինչ START TRANSACTION-ից հետո, իսկ COMMIT-ը կպահպաներ։ Գործարկիր տողերը հերթով {RUN}-ով, որ տեսնես յուրաքանչյուր արդյունքը։",
    "tpl": "START ___________;\n\nDELETE FROM orders WHERE status = 'cancelled';\n\nSELECT COUNT(*) FROM orders WHERE status = 'cancelled';   -- հիմա՞\n\n________;\n\nSELECT COUNT(*) FROM orders WHERE status = 'cancelled';   -- իսկ հիմա՞",
    "sql": "START TRANSACTION;                                        -- սկսում ենք\n\nDELETE FROM orders WHERE status = 'cancelled';\n\nSELECT COUNT(*) FROM orders WHERE status = 'cancelled';   -- 0, ջնջվել են\n\nROLLBACK;                                                 -- չեղարկում ենք\n\nSELECT COUNT(*) FROM orders WHERE status = 'cancelled';   -- պատվերները հետ են",
+   "aV": {
+    "1": [
+     5861578
+    ],
+    "2": [
+     5861580
+    ],
+    "3": [
+     5861579
+    ],
+    "4": [
+     5861580
+    ]
+   },
    "a": [
     5861578
    ]
@@ -313,6 +500,20 @@ window.GAME = {
    "h1": "GRANT-ը տալիս է իրավունք, REVOKE-ը՝ հետ է վերցնում։ ON yerevan_food.orders նշանակում է՝ միայն orders աղյուսակի վրա։ SHOW GRANTS-ի առաջին տողը (USAGE) նշանակում է «կարող է միանալ», իսկ երկրորդում իրական իրավունքն է։",
    "tpl": "DROP USER IF EXISTS 'courier_app'@'localhost';\n\nCREATE ____ 'courier_app'@'localhost' IDENTIFIED BY 'Courier_123!';\n\n_____ SELECT, INSERT ON yerevan_food.orders TO 'courier_app'@'localhost';\n\n______ INSERT ON yerevan_food.orders FROM 'courier_app'@'localhost';\n\nSHOW ______ FOR 'courier_app'@'localhost';",
    "sql": "DROP USER IF EXISTS 'courier_app'@'localhost';   -- եթե արդեն կա\n\nCREATE USER 'courier_app'@'localhost' IDENTIFIED BY 'Courier_123!';\n\nGRANT SELECT, INSERT ON yerevan_food.orders TO 'courier_app'@'localhost';\n\nREVOKE INSERT ON yerevan_food.orders FROM 'courier_app'@'localhost';   -- INSERT-ը հանում ենք\n\nSHOW GRANTS FOR 'courier_app'@'localhost';   -- 2-րդ տողում մնացած իրավունքն է",
+   "aV": {
+    "1": [
+     461431749
+    ],
+    "2": [
+     461431749
+    ],
+    "3": [
+     461431749
+    ],
+    "4": [
+     461431749
+    ]
+   },
    "a": [
     461431749,
     3289220737,

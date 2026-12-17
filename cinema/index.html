@@ -38,22 +38,23 @@ window.GAME = {
   "paper": "#fffaf3",
   "pink": "#5c2432"
  },
+ "variants": 4,
  "files": {
   "dbeaver": {
-   "name": "cinema_dbeaver.sql",
-   "href": "../db/cinema_dbeaver.sql",
+   "name": "cinema_v{V}_dbeaver.sql",
+   "href": "../db/cinema_v{V}_dbeaver.sql",
    "steps": [
-    "Ներբեռնիր <code>cinema_dbeaver.sql</code>-ը։ DBeaver-ում՝ <kbd>File</kbd> → <kbd>Open File…</kbd> → ընտրիր այն։",
+    "Ներբեռնիր <code>cinema_v{V}_dbeaver.sql</code>-ը։ DBeaver-ում՝ <kbd>File</kbd> → <kbd>Open File…</kbd> → ընտրիր այն։",
     "Վերևի գործիքագոտում ընտրիր քո MySQL կապը (օրինակ՝ <b>localhost</b>)։",
     "Գործարկիր ամբողջ սկրիպտը՝ <kbd>{RUNALL}</kbd>։ Կստեղծվի <code>cinema</code> բազան (ձախում թարմացրու՝ <kbd>F5</kbd>)։",
     "Ձախում ընտրիր <code>cinema</code> → <kbd>SQL Editor</kbd> → <kbd>New SQL script</kbd>։ Մեկ հարցում գործարկելու համար՝ <kbd>{RUN}</kbd>։"
    ]
   },
   "sqlyog": {
-   "name": "cinema_sqlyog.sql",
-   "href": "../db/cinema_sqlyog.sql",
+   "name": "cinema_v{V}_sqlyog.sql",
+   "href": "../db/cinema_v{V}_sqlyog.sql",
    "steps": [
-    "Ներբեռնիր <code>cinema_sqlyog.sql</code>-ը։ SQLyog-ում միացիր քո MySQL սերվերին (<kbd>Ctrl + M</kbd> → Connect)։",
+    "Ներբեռնիր <code>cinema_v{V}_sqlyog.sql</code>-ը։ SQLyog-ում միացիր քո MySQL սերվերին (<kbd>Ctrl + M</kbd> → Connect)։",
     "<kbd>File</kbd> → <kbd>Open SQL Script…</kbd> (<kbd>Ctrl + O</kbd>) → ընտրիր ֆայլը։",
     "Գործարկիր ամբողջը՝ <kbd>{RUNALL}</kbd>։ Ձախում սեղմիր <kbd>F5</kbd>՝ <code>cinema</code> բազան տեսնելու համար։",
     "Ձախում ընտրիր <code>cinema</code>-ն, բացիր նոր Query ներդիր (<kbd>Ctrl + T</kbd>) և գրիր հարցումները։ Մեկ հարցում՝ <kbd>{RUN}</kbd>։"
@@ -150,6 +151,20 @@ window.GAME = {
    "h1": "Ճանապարհը՝ tickets → sessions → movies։ tickets.session_id-ն ցույց է տալիս սեանսը, sessions.movie_id-ն՝ ֆիլմը։ Միացրու երեքը, ֆիլտրիր ըստ վերնագրի և status-ի, հաշվիր COUNT(*)։",
    "tpl": "SELECT COUNT(*)\nFROM tickets\nINNER JOIN sessions ON sessions.id = tickets.__________\nINNER JOIN movies   ON movies.id   = sessions.________\nWHERE movies.title = '______________'\n  AND tickets.status = '____';",
    "sql": "SELECT COUNT(*)\nFROM tickets\nINNER JOIN sessions ON sessions.id = tickets.session_id   -- տոմս → սեանս\nINNER JOIN movies   ON movies.id   = sessions.movie_id    -- սեանս → ֆիլմ\nWHERE movies.title = 'Ararat Legends'\n  AND tickets.status = 'paid';",
+   "aV": {
+    "1": [
+     193432127
+    ],
+    "2": [
+     193432122
+    ],
+    "3": [
+     193432096
+    ],
+    "4": [
+     193432096
+    ]
+   },
    "a": [
     193432127
    ]
@@ -163,6 +178,20 @@ window.GAME = {
    "h1": "Միացրու tickets → sessions → movies, թող միայն paid տոմսերը, խմբավորիր ըստ movies.genre, իսկ HAVING SUM(sessions.price_amd) > 600000-ով թող մեծ ժանրերը։ Հետո հաշվիր տողերը։",
    "tpl": "SELECT movies.genre, ___(sessions.price_amd) AS revenue\nFROM tickets\nINNER JOIN sessions ON sessions.id = tickets.session_id\nINNER JOIN movies   ON movies.id   = sessions.movie_id\nWHERE tickets.status = 'paid'\nGROUP BY movies._____\n______ SUM(sessions.price_amd) > ______\nORDER BY revenue DESC;",
    "sql": "SELECT movies.genre, SUM(sessions.price_amd) AS revenue\nFROM tickets\nINNER JOIN sessions ON sessions.id = tickets.session_id\nINNER JOIN movies   ON movies.id   = sessions.movie_id\nWHERE tickets.status = 'paid'            -- տողերի ֆիլտր\nGROUP BY movies.genre                    -- մեկ տող ամեն ժանրի համար\nHAVING SUM(sessions.price_amd) > 600000  -- խմբերի ֆիլտր\nORDER BY revenue DESC;\n-- հաշվիր տողերը",
+   "aV": {
+    "1": [
+     177624
+    ],
+    "2": [
+     177624
+    ],
+    "3": [
+     177624
+    ],
+    "4": [
+     177624
+    ]
+   },
    "a": [
     177624
    ]
@@ -176,6 +205,20 @@ window.GAME = {
    "h1": "LEFT JOIN-ը պահում է ձախ աղյուսակի (movies) բոլոր տողերը։ Եթե ֆիլմը սեանս չունի, sessions-ի սյունակները կլինեն NULL։ Ֆիլտրիր հենց այդ տողերը՝ WHERE sessions.id IS NULL։",
    "tpl": "SELECT movies.title\nFROM movies\n____ JOIN sessions ON sessions.movie_id = movies.__\nWHERE sessions.id __ ____;",
    "sql": "SELECT movies.title\nFROM movies\nLEFT JOIN sessions ON sessions.movie_id = movies.id   -- բոլոր ֆիլմերը մնում են\nWHERE sessions.id IS NULL;                            -- սեանս չունեցողները",
+   "aV": {
+    "1": [
+     3057604810
+    ],
+    "2": [
+     3057604810
+    ],
+    "3": [
+     3057604810
+    ],
+    "4": [
+     3057604810
+    ]
+   },
    "a": [
     3057604810,
     2642284611,
@@ -191,6 +234,20 @@ window.GAME = {
    "h1": "Երկու քայլ. 1) ամեն հաճախորդի գումարը՝ GROUP BY customer_id. 2) այդ գումարների միջինը՝ AVG-ը ենթահարցման մեջ։ HAVING SUM(...) > (SELECT AVG(total) FROM (…) AS x)։ Վերջում հաշվիր տողերը։",
    "tpl": "SELECT tickets.customer_id, SUM(sessions.price_amd) AS spent\nFROM tickets\nINNER JOIN sessions ON sessions.id = tickets.session_id\nWHERE tickets.status = 'paid'\nGROUP BY tickets.___________\nHAVING SUM(sessions.price_amd) > (\n    SELECT ___(x.spent)\n    FROM (\n        SELECT SUM(s2.price_amd) AS spent\n        FROM tickets t2\n        INNER JOIN sessions s2 ON s2.id = t2.session_id\n        WHERE t2.status = 'paid'\n        GROUP BY t2.customer_id\n    ) AS _\n);",
    "sql": "SELECT tickets.customer_id, SUM(sessions.price_amd) AS spent\nFROM tickets\nINNER JOIN sessions ON sessions.id = tickets.session_id\nWHERE tickets.status = 'paid'\nGROUP BY tickets.customer_id\nHAVING SUM(sessions.price_amd) > (\n    SELECT AVG(x.spent)                      -- միջին հաճախորդը\n    FROM (\n        SELECT SUM(s2.price_amd) AS spent    -- ամեն հաճախորդի գումարը\n        FROM tickets t2\n        INNER JOIN sessions s2 ON s2.id = t2.session_id\n        WHERE t2.status = 'paid'\n        GROUP BY t2.customer_id\n    ) AS x\n);\n-- հաշվիր տողերը",
+   "aV": {
+    "1": [
+     5861608
+    ],
+    "2": [
+     5861580
+    ],
+    "3": [
+     5861583
+    ],
+    "4": [
+     5861583
+    ]
+   },
    "a": [
     5861608
    ]
@@ -204,6 +261,20 @@ window.GAME = {
    "h1": "Արտաքին հարցումը customers-ից է։ Առաջին EXISTS-ը ստուգում է՝ կա՞ այդ հաճախորդի horror տոմս VIP սրահում։ Երկրորդ NOT EXISTS-ը՝ որ չկա Sevan Summer-ի տոմս։ Երկու ներքին հարցումում էլ կապը՝ tickets.customer_id = customers.id։",
    "tpl": "SELECT customers.name\nFROM customers\nWHERE ______ (\n    SELECT 1 FROM tickets\n    INNER JOIN sessions ON sessions.id = tickets.session_id\n    INNER JOIN movies   ON movies.id   = sessions.movie_id\n    WHERE tickets.customer_id = customers.__\n      AND sessions.hall_id = _\n      AND movies.genre = '______'\n      AND tickets.status = 'paid'\n)\nAND ___ ______ (\n    SELECT 1 FROM tickets\n    INNER JOIN sessions ON sessions.id = tickets.session_id\n    INNER JOIN movies   ON movies.id   = sessions.movie_id\n    WHERE tickets.customer_id = customers.id\n      AND movies.title = '____________'\n);",
    "sql": "SELECT customers.name\nFROM customers\nWHERE EXISTS (                       -- կա horror տոմս VIP-ում\n    SELECT 1 FROM tickets\n    INNER JOIN sessions ON sessions.id = tickets.session_id\n    INNER JOIN movies   ON movies.id   = sessions.movie_id\n    WHERE tickets.customer_id = customers.id\n      AND sessions.hall_id = 3\n      AND movies.genre = 'horror'\n      AND tickets.status = 'paid'\n)\nAND NOT EXISTS (                     -- չկա Sevan Summer\n    SELECT 1 FROM tickets\n    INNER JOIN sessions ON sessions.id = tickets.session_id\n    INNER JOIN movies   ON movies.id   = sessions.movie_id\n    WHERE tickets.customer_id = customers.id\n      AND movies.title = 'Sevan Summer'\n);",
+   "aV": {
+    "1": [
+     277138625
+    ],
+    "2": [
+     277138625
+    ],
+    "3": [
+     277138625
+    ],
+    "4": [
+     277138625
+    ]
+   },
    "a": [
     277138625,
     253413683,
@@ -221,6 +292,20 @@ window.GAME = {
    "h1": "COALESCE(discount, 0)-ն NULL-ը դարձնում է 0, որ NULL-ն ու 0-ն ընկնեն նույն խումբ։ CASE-ում պայմանները ստուգվում են վերևից ներքև։ Հետո GROUP BY ըստ ստացված խմբի։",
    "tpl": "SELECT\n    CASE\n        WHEN ________(discount, 0) = 0 THEN 'չկա'\n        WHEN discount >= __ THEN 'մեծ'\n        ELSE 'փոքր'\n    END AS discount_group,\n    COUNT(*)\nFROM tickets\nGROUP BY ______________;",
    "sql": "SELECT\n    CASE\n        WHEN COALESCE(discount, 0) = 0 THEN 'չկա'   -- NULL → 0\n        WHEN discount >= 30 THEN 'մեծ'\n        ELSE 'փոքր'\n    END AS discount_group,\n    COUNT(*)\nFROM tickets\nGROUP BY discount_group;",
+   "aV": {
+    "1": [
+     193433212
+    ],
+    "2": [
+     193433150
+    ],
+    "3": [
+     193433182
+    ],
+    "4": [
+     193433213
+    ]
+   },
    "a": [
     193433212
    ]
@@ -234,6 +319,20 @@ window.GAME = {
    "h1": "UNION-ը կհաներ կրկնությունները, իսկ մեզ պետք են հենց կրկնությունները։ Դրա համար UNION ALL, հետո արդյունքը դիր FROM (…) AS all_names, խմբավորիր ըստ name և թող HAVING COUNT(*) > 1։",
    "tpl": "SELECT name, COUNT(*)\nFROM (\n    SELECT name FROM customers\n    _____ ___\n    SELECT name FROM _____\n) AS all_names\nGROUP BY ____\nHAVING COUNT(*) > _;",
    "sql": "SELECT name, COUNT(*)\nFROM (\n    SELECT name FROM customers\n    UNION ALL                 -- կրկնությունները մնում են\n    SELECT name FROM staff\n) AS all_names\nGROUP BY name\nHAVING COUNT(*) > 1;          -- միայն երկու տեղում եղողները",
+   "aV": {
+    "1": [
+     177625
+    ],
+    "2": [
+     177625
+    ],
+    "3": [
+     177625
+    ],
+    "4": [
+     177625
+    ]
+   },
    "a": [
     177625
    ]
@@ -247,6 +346,20 @@ window.GAME = {
    "h1": "TIMESTAMPDIFF(YEAR, birth_date, '2026-12-01')-ը տալիս է լրացած տարիքը այդ օրվա դրությամբ։ Ուշադիր՝ մեկ հաճախորդ ծնվել է 2008-12-01-ին (ճիշտ 18) և մեկը 2008-12-02-ին (դեռ 17)։",
    "tpl": "SELECT name, birth_date,\n       _____________(YEAR, birth_date, '2026-12-01') AS age\nFROM customers\nWHERE TIMESTAMPDIFF(YEAR, __________, '2026-12-01') < __;",
    "sql": "SELECT name, birth_date,\n       TIMESTAMPDIFF(YEAR, birth_date, '2026-12-01') AS age   -- լրացած տարիներ\nFROM customers\nWHERE TIMESTAMPDIFF(YEAR, birth_date, '2026-12-01') < 18;\n-- հաշվիր տողերը",
+   "aV": {
+    "1": [
+     177627
+    ],
+    "2": [
+     177627
+    ],
+    "3": [
+     177627
+    ],
+    "4": [
+     177627
+    ]
+   },
    "a": [
     177627
    ]
@@ -260,6 +373,20 @@ window.GAME = {
    "h1": "VIEW-ում միացրու sessions, movies, halls, և LEFT JOIN tickets (որ դատարկ սեանսներն էլ մնան)։ Զբաղվածություն = ROUND(COUNT(tickets.id) * 100 / halls.seats)։ Հետո VIEW-ից դասավորիր ըստ զբաղվածության DESC։ Երկու հարցումն էլ գործարկիր {RUNALL}։",
    "tpl": "CREATE OR REPLACE ____ session_stats AS\nSELECT sessions.id AS session_id,\n       movies.title,\n       halls.name AS hall,\n       halls.seats,\n       COUNT(tickets.id) AS sold,\n       ROUND(COUNT(tickets.id) * 100 / halls._____) AS occupancy\nFROM sessions\nINNER JOIN movies ON movies.id = sessions.movie_id\nINNER JOIN halls  ON halls.id  = sessions.hall_id\n____ JOIN tickets ON tickets.session_id = sessions.id AND tickets.status = 'paid'\nGROUP BY sessions.id, movies.title, halls.name, halls.seats;\n\nSELECT title, hall, occupancy\nFROM _____________\nORDER BY occupancy ____\nLIMIT 1;",
    "sql": "CREATE OR REPLACE VIEW session_stats AS\nSELECT sessions.id AS session_id,\n       movies.title,\n       halls.name AS hall,\n       halls.seats,\n       COUNT(tickets.id) AS sold,\n       ROUND(COUNT(tickets.id) * 100 / halls.seats) AS occupancy   -- %\nFROM sessions\nINNER JOIN movies ON movies.id = sessions.movie_id\nINNER JOIN halls  ON halls.id  = sessions.hall_id\nLEFT JOIN tickets ON tickets.session_id = sessions.id AND tickets.status = 'paid'\nGROUP BY sessions.id, movies.title, halls.name, halls.seats;\n\nSELECT title, hall, occupancy\nFROM session_stats          -- VIEW-ից, ինչպես աղյուսակից\nORDER BY occupancy DESC\nLIMIT 1;",
+   "aV": {
+    "1": [
+     2885273424
+    ],
+    "2": [
+     2885273424
+    ],
+    "3": [
+     1258133468
+    ],
+    "4": [
+     2885273424
+    ]
+   },
    "a": [
     2885273424,
     257061826
@@ -274,6 +401,20 @@ window.GAME = {
    "h1": "1-ին CTE-ում հաշվիր՝ ամեն ժանր + հաճախորդ զույգի համար քանի տոմս կա։ 2-րդ CTE-ում DENSE_RANK() OVER (PARTITION BY genre ORDER BY tickets_count DESC)։ Վերջում թող rank = 1։ DENSE_RANK-ը հավասարներին տալիս է նույն տեղը, դրա համար տողերը կարող են ժանրերից շատ լինել։",
    "tpl": "WITH fan_counts AS (\n    SELECT movies.genre, tickets.customer_id, COUNT(*) AS tickets_count\n    FROM tickets\n    INNER JOIN sessions ON sessions.id = tickets.session_id\n    INNER JOIN movies   ON movies.id   = sessions.movie_id\n    WHERE tickets.status = 'paid'\n    GROUP BY movies.genre, tickets.___________\n),\nranked AS (\n    SELECT genre, customer_id, tickets_count,\n           __________() OVER (PARTITION BY _____ ORDER BY tickets_count ____) AS place\n    FROM fan_counts\n)\nSELECT *\nFROM ______\nWHERE place = _;",
    "sql": "WITH fan_counts AS (                 -- 1) քանի տոմս ամեն ժանրում\n    SELECT movies.genre, tickets.customer_id, COUNT(*) AS tickets_count\n    FROM tickets\n    INNER JOIN sessions ON sessions.id = tickets.session_id\n    INNER JOIN movies   ON movies.id   = sessions.movie_id\n    WHERE tickets.status = 'paid'\n    GROUP BY movies.genre, tickets.customer_id\n),\nranked AS (                           -- 2) տեղը ժանրի ներսում\n    SELECT genre, customer_id, tickets_count,\n           DENSE_RANK() OVER (PARTITION BY genre ORDER BY tickets_count DESC) AS place\n    FROM fan_counts\n)\nSELECT *\nFROM ranked\nWHERE place = 1;                      -- drama-ում երկու հավասար չեմպիոն կա",
+   "aV": {
+    "1": [
+     177627
+    ],
+    "2": [
+     177626
+    ],
+    "3": [
+     177627
+    ],
+    "4": [
+     177627
+    ]
+   },
    "a": [
     177627
    ]
@@ -288,6 +429,20 @@ window.GAME = {
    "h1": "Ամեն տոմսի իրական գինը՝ sessions.price_amd * (100 - COALESCE(tickets.discount, 0)) / 100։ COALESCE-ը պետք է, որովհետև NULL զեղչով ամբողջ արտահայտությունը կդառնար NULL։ SUM(…) INTO revenue, հետո CALL և SELECT @revenue։",
    "tpl": "DROP PROCEDURE IF EXISTS movie_revenue;\n\nCREATE PROCEDURE movie_revenue(\n    __  movie_title VARCHAR(60),\n    ___ revenue     INT\n)\nBEGIN\n    SELECT SUM(sessions.price_amd * (100 - ________(tickets.discount, 0)) / 100)\n    ____ revenue\n    FROM tickets\n    INNER JOIN sessions ON sessions.id = tickets.session_id\n    INNER JOIN movies   ON movies.id   = sessions.movie_id\n    WHERE movies.title = movie_title\n      AND tickets.status = 'paid';\nEND;\n\n____ movie_revenue('Ararat Legends', @revenue);\nSELECT @revenue;",
    "sql": "DROP PROCEDURE IF EXISTS movie_revenue;\n\nCREATE PROCEDURE movie_revenue(\n    IN  movie_title VARCHAR(60),   -- մուտք\n    OUT revenue     INT            -- ելք\n)\nBEGIN\n    SELECT SUM(sessions.price_amd * (100 - COALESCE(tickets.discount, 0)) / 100)\n    INTO revenue\n    FROM tickets\n    INNER JOIN sessions ON sessions.id = tickets.session_id\n    INNER JOIN movies   ON movies.id   = sessions.movie_id\n    WHERE movies.title = movie_title\n      AND tickets.status = 'paid';\nEND;\n\nCALL movie_revenue('Ararat Legends', @revenue);\nSELECT @revenue;",
+   "aV": {
+    "1": [
+     2197518620
+    ],
+    "2": [
+     2195260958
+    ],
+    "3": [
+     2193965048
+    ],
+    "4": [
+     2195114108
+    ]
+   },
    "a": [
     2197518620,
     3798022652,
@@ -303,6 +458,20 @@ window.GAME = {
    "h1": "BEFORE տրիգերը կարող է փոխել նոր տողը (SET NEW.discount = …), AFTER-ը՝ գրել լոգ։ ROLLBACK TO SAVEPOINT-ը չեղարկում է միայն SAVEPOINT-ից հետոյի գործողությունները, ոչ ամբողջ տրանզակցիան։ Ամբողջը գործարկիր մեկ անգամ՝ {RUNALL}։",
    "tpl": "DROP TRIGGER IF EXISTS fix_discount;\nDROP TRIGGER IF EXISTS log_ticket;\n\nCREATE TRIGGER fix_discount\n______ INSERT ON tickets\nFOR EACH ROW\nSET NEW.discount = ________(NEW.discount, 0);\n\nCREATE TRIGGER log_ticket\n_____ INSERT ON tickets\nFOR EACH ROW\nINSERT INTO ticket_logs (ticket_id, action, created_at) VALUES (NEW.id, 'sold', NOW());\n\nSTART TRANSACTION;\nINSERT INTO tickets VALUES (2001, 60, 1, 1, NOW(), 'paid', NULL);\n_________ first_ticket;\nINSERT INTO tickets VALUES (2002, 60, 2, 2, NOW(), 'paid', 10);\nINSERT INTO tickets VALUES (2003, 60, 3, 3, NOW(), 'paid', NULL);\nROLLBACK TO SAVEPOINT ____________;\nINSERT INTO tickets VALUES (2004, 60, 4, 4, NOW(), 'paid', NULL);\n______;\n\nSELECT COUNT(*) FROM ticket_logs;",
    "sql": "DROP TRIGGER IF EXISTS fix_discount;\nDROP TRIGGER IF EXISTS log_ticket;\n\nCREATE TRIGGER fix_discount\nBEFORE INSERT ON tickets                      -- ՄԻՆՉ ավելացնելը\nFOR EACH ROW\nSET NEW.discount = COALESCE(NEW.discount, 0); -- NULL → 0\n\nCREATE TRIGGER log_ticket\nAFTER INSERT ON tickets                       -- ավելացնելուց ՀԵՏՈ\nFOR EACH ROW\nINSERT INTO ticket_logs (ticket_id, action, created_at) VALUES (NEW.id, 'sold', NOW());\n\nSTART TRANSACTION;\nINSERT INTO tickets VALUES (2001, 60, 1, 1, NOW(), 'paid', NULL);   -- մնում է\nSAVEPOINT first_ticket;\nINSERT INTO tickets VALUES (2002, 60, 2, 2, NOW(), 'paid', 10);     -- չեղարկվում է\nINSERT INTO tickets VALUES (2003, 60, 3, 3, NOW(), 'paid', NULL);   -- չեղարկվում է\nROLLBACK TO SAVEPOINT first_ticket;\nINSERT INTO tickets VALUES (2004, 60, 4, 4, NOW(), 'paid', NULL);   -- մնում է\nCOMMIT;\n\nSELECT COUNT(*) FROM ticket_logs;\nSELECT id, discount FROM tickets WHERE id >= 2001;   -- discount = 0, ոչ NULL",
+   "aV": {
+    "1": [
+     177623
+    ],
+    "2": [
+     177623
+    ],
+    "3": [
+     177623
+    ],
+    "4": [
+     177623
+    ]
+   },
    "a": [
     177623
    ]
@@ -316,6 +485,20 @@ window.GAME = {
    "h1": "Համակցված ինդեքսը մեկ անուն ունի, բայց SHOW INDEX-ում ամեն սյունակ առանձին տող է (Seq_in_index = 1, 2…)։ Ստուգիր նաև EXPLAIN-ով, որ key սյունակում հենց քո ինդեքսն է։ Եթե արդյունքը ծառի տեսքով է, գրիր EXPLAIN FORMAT=TRADITIONAL։",
    "tpl": "CREATE _____ idx_session_customer ON tickets(__________, ___________);\n\nSHOW _____ FROM tickets WHERE Key_name = 'idx_session_customer';\n\nEXPLAIN FORMAT=TRADITIONAL\nSELECT * FROM tickets WHERE session_id = 8 AND customer_id = 5;",
    "sql": "CREATE INDEX idx_session_customer ON tickets(session_id, customer_id);\n\nSHOW INDEX FROM tickets WHERE Key_name = 'idx_session_customer';\n-- 2 տող՝ Seq_in_index 1 = session_id, 2 = customer_id\n\nEXPLAIN FORMAT=TRADITIONAL\nSELECT * FROM tickets WHERE session_id = 8 AND customer_id = 5;\n-- key = idx_session_customer, type = ref\n\n-- ջնջել՝ DROP INDEX idx_session_customer ON tickets;",
+   "aV": {
+    "1": [
+     177623
+    ],
+    "2": [
+     177623
+    ],
+    "3": [
+     177623
+    ],
+    "4": [
+     177623
+    ]
+   },
    "a": [
     177623
    ]
@@ -329,6 +512,20 @@ window.GAME = {
    "h1": "Սա նույն գործնական աշխատանքն է, ինչ դասում, միայն cinema բազայի վրա։ ON cinema.* = բազայի բոլոր աղյուսակները։ REVOKE-ից հետո SHOW GRANTS-ի 2-րդ տողում հաշվիր, քանի իրավունք է թվարկված ստորակետով։",
    "tpl": "DROP USER IF EXISTS 'cashier'@'localhost';\nDROP USER IF EXISTS 'viewer'@'localhost';\n\nCREATE ____ 'cashier'@'localhost' IDENTIFIED BY 'Cashier_123!';\nCREATE ____ 'viewer'@'localhost'  IDENTIFIED BY 'Viewer_123!';\n\n_____ SELECT, INSERT, UPDATE ON cinema.* TO 'cashier'@'localhost';\n_____ SELECT ON cinema.* TO 'viewer'@'localhost';\n\n______ UPDATE ON cinema.* FROM 'cashier'@'localhost';\n\nSHOW ______ FOR 'cashier'@'localhost';\n\n____ USER 'viewer'@'localhost';",
    "sql": "DROP USER IF EXISTS 'cashier'@'localhost';\nDROP USER IF EXISTS 'viewer'@'localhost';\n\nCREATE USER 'cashier'@'localhost' IDENTIFIED BY 'Cashier_123!';\nCREATE USER 'viewer'@'localhost'  IDENTIFIED BY 'Viewer_123!';\n\nGRANT SELECT, INSERT, UPDATE ON cinema.* TO 'cashier'@'localhost';\nGRANT SELECT ON cinema.* TO 'viewer'@'localhost';\n\nREVOKE UPDATE ON cinema.* FROM 'cashier'@'localhost';   -- UPDATE-ը հանում ենք\n\nSHOW GRANTS FOR 'cashier'@'localhost';   -- 2-րդ տող՝ GRANT SELECT, INSERT ON cinema.*\n\nDROP USER 'viewer'@'localhost';          -- ջնջում ենք օգտատիրոջը, ոչ բազան",
+   "aV": {
+    "1": [
+     177623
+    ],
+    "2": [
+     177623
+    ],
+    "3": [
+     177623
+    ],
+    "4": [
+     177623
+    ]
+   },
    "a": [
     177623,
     954444265,

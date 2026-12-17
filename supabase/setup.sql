@@ -105,3 +105,8 @@ create policy "teacher avatar update" on storage.objects
 -- 6) ⇄ այլ պատուհան / ծրագիր անցնելը (DBeaver, SQLyog, chat…)
 alter table public.results add column if not exists blur_count int not null default 0 check (blur_count between 0 and 5000);
 alter table public.results add column if not exists blur_ms bigint not null default 0 check (blur_ms >= 0);
+
+-- 7) Բազայի տարբերակներ (Yerevan Food և CineYerevan՝ 1–4, դետեկտիվ՝ null)
+alter table public.results add column if not exists variant int;
+alter table public.results drop constraint if exists results_variant_chk;
+alter table public.results add constraint results_variant_chk check (variant is null or variant between 1 and 4);

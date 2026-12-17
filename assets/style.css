@@ -136,3 +136,7 @@ kbd{font-size:13px;font-weight:600;background:var(--pink);border-radius:3px;padd
 .shake{animation:shake .45s ease;border-color:#c0392b!important}
 @media (prefers-reduced-motion:reduce){.shake{animation:none}}
 .rank{display:inline-block;margin:6px 0 2px;padding:6px 14px;border-radius:999px;background:#22160f;color:#ffd166;font-weight:800;font-size:15px}
+
+.vwait{border:1.5px dashed currentColor;border-radius:8px;padding:12px 14px;line-height:1.5;opacity:.9}
+.vbadge{font-size:15px;margin:6px 0 10px}.vbadge b{display:inline-block;min-width:30px;padding:2px 10px;border-radius:999px;background:#ffd166;color:#22160f;text-align:center;font-size:18px}
+.rank.vrank{background:#ffd166;color:#22160f}

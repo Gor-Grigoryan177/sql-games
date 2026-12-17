@@ -38,7 +38,7 @@
   /* ---------- վիճակը ---------- */
   const KEY = "sqlg_" + G.id;
   const N = G.tasks.length;
-  const fresh = () => ({ lvl: 0, h1: [], h2: [], h3: [], wrong: {}, away: {}, awayMs: {}, blur: {}, blurMs: {}, started: false, t0: Date.now(), t1: 0, name: "" });
+  const fresh = () => ({ lvl: 0, h1: [], h2: [], h3: [], wrong: {}, away: {}, awayMs: {}, blur: {}, blurMs: {}, started: false, variant: 0, t0: Date.now(), t1: 0, name: "" });
   const saved = ls.get(KEY, {}) || {};
   let S = Object.assign(fresh(), saved);
   ["h1", "h2", "h3"].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; });
@@ -66,6 +66,12 @@
   if (!ME.name && S.name) ME.name = S.name;
   const saveMe = () => ls.set(ST_KEY, ME);
   const meOk = () => ME.name.trim().length >= 2 && ME.group.trim().length >= 1;
+  /* ---------- տվյալների տարբերակներ. նույն առաջադրանքները, տարբեր թվեր բազայում ---------- */
+  const VN = G.variants || 0;
+  const variantFor = name => VN ? (hash(name.trim().toLowerCase()) % VN) + 1 : 0;
+  // fixed once the game starts; older games started before variants existed use variant 1
+  const curV = () => !VN ? 0 : S.variant || (S.started ? 1 : (meOk() ? variantFor(ME.name) : 0));
+  const vf = x => String(x).replace(/\{V\}/g, curV() || "?");
   const send = async payload => {
     const h = { "Content-Type": "application/json", apikey: CFG.key, Prefer: "return=minimal" };
     if (/^eyJ/.test(CFG.key)) h.Authorization = "Bearer " + CFG.key;
@@ -137,14 +143,16 @@
 
   function sideTool() {
     document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === tool));
-    $("dl").innerHTML = ["dbeaver", "sqlyog"].map(k => {
-      const f = G.files[k];
+    if (VN && !curV()) {
+      $("dl").innerHTML = `<p class="vwait">Ամեն ուսանող ստանում է իր տարբերակի բազան (${VN} տարբերակ, նույն առաջադրանքներ, տարբեր թվեր)։ Գրիր անունդ և խումբը ձախ կողմում, և այստեղ կհայտնվի քո ֆայլը։</p>`;
+    } else $("dl").innerHTML = (VN ? `<p class="vbadge">Քո տարբերակը՝ <b>${curV()}</b></p>` : "") + ["dbeaver", "sqlyog"].map(k => {
+      const f = G.files[k], name = vf(f.name), href = vf(f.href);
       return `<div class="dlc ${k === tool ? "on" : "off"}"><strong>${TOOLS[k].name}-ի համար${k === tool ? " ✓" : ""}</strong>
-        <span class="file">${esc(f.name)}</span>
-        <a class="get" href="${esc(f.href)}" download="${esc(f.name)}">Ներբեռնել</a></div>`;
+        <span class="file">${esc(name)}</span>
+        <a class="get" href="${esc(href)}" download="${esc(name)}">Ներբեռնել</a></div>`;
     }).join("") + `<p class="small">Ներբեռնիր միայն քո ծրագրի ֆայլը։ ${G.repo ? `Եթե ներբեռնումը չի աշխատում, ֆայլերը կան նաև <a href="${esc(G.repo)}">GitHub-ում</a>։` : ""}</p>`;
     $("stepsTitle").textContent = "2. Ինչպես սկսել " + T().name + "-ում";
-    $("steps").innerHTML = G.files[tool].steps.map((s, i) => `<div class="step"><b>${i + 1}</b><p>${tx(s)}</p></div>`).join("") +
+    $("steps").innerHTML = G.files[tool].steps.map((s, i) => `<div class="step"><b>${i + 1}</b><p>${tx(vf(s))}</p></div>`).join("") +
       `<p class="small">Ինչ-որ բան փչացրի՞ր։ Նորից գործարկիր ներբեռնված ֆայլը՝ բազան կվերադառնա սկզբնական վիճակին։</p>`;
   }
   document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { tool = b.dataset.t; ls.set("sqlg_tool", tool); sideTool(); render(); });
@@ -162,7 +170,7 @@
   const rankAt = (lvl, pct) => lvl >= N ? RANKS[pct >= 0.85 ? 3 : 2] : RANKS[lvl >= N * 2 / 3 ? 2 : lvl >= N / 3 ? 1 : 0];
   function meter() {
     $("meter").innerHTML = G.tasks.map((_, i) => `<i class="${i < S.lvl ? "on" : i === S.lvl ? "cur" : ""}"></i>`).join("");
-    $("meterTxt").textContent = S.lvl >= N ? `Բոլոր ${N} առաջադրանքները կատարված են` : `Առաջադրանք ${S.lvl + 1} / ${N} · Կոչում՝ ${rankAt(S.lvl)}`;
+    $("meterTxt").textContent = S.lvl >= N ? `Բոլոր ${N} առաջադրանքները կատարված են` : `${VN && S.started ? `Տարբերակ ${curV()} · ` : ""}Առաջադրանք ${S.lvl + 1} / ${N} · Կոչում՝ ${rankAt(S.lvl)}`;
   }
   const paint = (s, gaps) => {
     let h = esc(s).replace(/(--[^\n]*)/g, '<span class="c">$1</span>');
@@ -184,7 +192,7 @@
     $("case").outerHTML = `<article class="cert" id="case" aria-live="polite">
       <div class="kick">ՎԿԱՅԱԿԱՆ · ${esc(G.badge)}</div>
       <h2>${esc(G.finale.title)}</h2>
-      <p><span class="rank" title="${RANKS.map(esc).join(" → ")}">🎖 Քո կոչումը՝ ${esc(rankAt(N, pct))}</span></p>
+      <p><span class="rank" title="${RANKS.map(esc).join(" → ")}">🎖 Քո կոչումը՝ ${esc(rankAt(N, pct))}</span>${VN ? ` <span class="rank vrank">Տարբերակ ${curV() || 1}</span>` : ""}</p>
       <p class="story">${esc(G.finale.text)}</p>
       <div class="who"><input id="who" placeholder="Անուն Ազգանուն" aria-label="Անուն" value="${esc(ME.name)}">${ONLINE ? `<input id="grp" class="grp" placeholder="Խումբ (օր.՝ PWA-2)" aria-label="Խումբ" value="${esc(ME.group)}">` : ""}</div>
       <div class="stars" aria-label="${stars} աստղ 3-ից">${[1, 2, 3].map(n => n <= stars ? "★" : '<span class="off">★</span>').join("")}</div>
@@ -213,7 +221,7 @@
     $("who").oninput = e => { ME.name = e.target.value; S.name = ME.name; saveMe(); save(); sendState(); };
     if (ONLINE) $("grp").oninput = e => { ME.group = e.target.value.trim(); saveMe(); sendState(); };
     const payload = () => ({
-      game: G.id, student: ME.name.trim().slice(0, 60), group_code: ME.group.trim().slice(0, 20), tool,
+      game: G.id, variant: VN ? curV() || 1 : null, student: ME.name.trim().slice(0, 60), group_code: ME.group.trim().slice(0, 20), tool,
       score: total, max_score: max, stars, alone, h1: S.h1.length, h2: S.h2.length, h3: S.h3.length, wrongs,
       away_count: sum(S.away), away_ms: sum(S.awayMs), blur_count: sum(S.blur), blur_ms: sum(S.blurMs), duration_ms: Math.max(0, S.t1 - S.t0),
       tasks: G.tasks.map((t, i) => ({ n: i + 1, t: t.t, pts: pts[i], hint: S.h3.includes(i) ? 3 : S.h2.includes(i) ? 2 : S.h1.includes(i) ? 1 : 0, wrong: S.wrong[i] || 0, away: S.away[i] || 0, away_ms: S.awayMs[i] || 0, blur: S.blur[i] || 0, blur_ms: S.blurMs[i] || 0 }))
@@ -236,7 +244,7 @@
     }
     if (ONLINE) { $("snd").onclick = doSend; sendState(); if (meOk() && !S.sent) doSend(); }
     $("cpy").onclick = async () => {
-      const txt = `${ME.name || "Ուսանող"}${ME.group ? " (" + ME.group + ")" : ""} — ${G.title}\nԿոչում՝ ${rankAt(N, pct)}\n${total}/${max} միավոր (${Math.round(pct * 100)}%), ${"★".repeat(stars)}\nԱռանց հուշման՝ ${alone}/${N}, սխալներ՝ ${wrongs}, ժամանակ՝ ${fmtTime(S.t1 - S.t0)}\n↗ Էջից դուրս՝ ${sum(S.away)} անգամ (${fmtAway(sum(S.awayMs))}), ⇄ այլ պատուհան՝ ${sum(S.blur)} անգամ (${fmtAway(sum(S.blurMs))})\n${date}`;
+      const txt = `${ME.name || "Ուսանող"}${ME.group ? " (" + ME.group + ")" : ""} — ${G.title}${VN ? ` (տարբերակ ${curV() || 1})` : ""}\nԿոչում՝ ${rankAt(N, pct)}\n${total}/${max} միավոր (${Math.round(pct * 100)}%), ${"★".repeat(stars)}\nԱռանց հուշման՝ ${alone}/${N}, սխալներ՝ ${wrongs}, ժամանակ՝ ${fmtTime(S.t1 - S.t0)}\n↗ Էջից դուրս՝ ${sum(S.away)} անգամ (${fmtAway(sum(S.awayMs))}), ⇄ այլ պատուհան՝ ${sum(S.blur)} անգամ (${fmtAway(sum(S.blurMs))})\n${date}`;
       try { await navigator.clipboard.writeText(txt); $("cmsg").className = "msg good"; $("cmsg").textContent = "Պատճենված է։"; }
       catch (e) { $("cmsg").className = "msg bad"; $("cmsg").textContent = "Չստացվեց պատճենել. արա սքրինշոթ։"; }
     };
@@ -253,7 +261,7 @@
       <div class="facts"><div><b>${N}</b><span>առաջադրանք</span></div><div><b>∞ · ${MAX2} · ${MAX3}</b><span>հուշում 1 · 2 · 3</span></div><div><b>${N * 100}</b><span>առավելագույն միավոր</span></div></div>
       <p class="learn">Թեմաներ՝ <b>${topics.map(esc).join(", ")}</b></p>
       <ol class="rules">
-        <li>Նախ ներբեռնիր բազան (աջ կողմում) և բաց այն ${T().name}-ում։</li>
+        <li>${VN ? `Գրիր անունդ և խումբը ներքևում. աջ կողմում կհայտնվի <b>քո տարբերակի</b> բազան (${VN} տարբերակ՝ նույն առաջադրանքներ, տարբեր թվեր)։ Ներբեռնիր այն և բաց ${T().name}-ում։` : `Նախ ներբեռնիր բազան (աջ կողմում) և բաց այն ${T().name}-ում։`}</li>
         <li>Ամեն առաջադրանքում գրիր SQL հարցում ${T().name}-ում, իսկ այստեղ մուտքագրիր ստացված պատասխանը։</li>
         <li>Հուշումները և սխալ պատասխանները մի քիչ նվազեցնում են միավորները։</li>
         <li>Ժամանակը սկսվում է «Սկսել» սեղմելու պահից։ Խաղի ընթացքում այլ ներդիր անցնելը (↗) և այլ պատուհան/ծրագիր անցնելը (⇄) գրանցվում են և երևում են վկայականում։</li>
@@ -261,16 +269,20 @@
       <form class="startf" id="sf">
         ${ONLINE ? `<div class="idrow"><input id="sn" placeholder="Անուն Ազգանուն" aria-label="Անուն" value="${esc(ME.name)}"><input id="sg" placeholder="Խումբ (օր.՝ PWA-2)" aria-label="Խումբ" value="${esc(ME.group)}"></div>
         <p class="small">Անունն ու խումբը պետք են, որ խաղի վերջում արդյունքը ինքնաբերաբար գնա ուսուցչին։</p>` : ""}
+        ${VN ? `<p class="vbadge" id="vb" aria-live="polite"></p>` : ""}
         <button class="btn start" type="submit">Սկսել խաղը ▶</button>
         <p class="msg" id="sm" role="status"></p>
       </form>`;
+    const showV = () => { if (!VN || !ONLINE) return; ME.name = $("sn").value; ME.group = $("sg").value.trim();
+      $("vb").innerHTML = meOk() ? `Քո տարբերակը՝ <b>${variantFor(ME.name)}</b> — ներբեռնիր դրա բազան աջ կողմում` : ""; sideTool(); };
+    if (VN && ONLINE) { $("sn").oninput = showV; $("sg").oninput = showV; showV(); }
     $("sf").onsubmit = e => {
       e.preventDefault();
       if (ONLINE) {
         ME.name = $("sn").value.trim(); ME.group = $("sg").value.trim(); saveMe();
         if (!meOk()) { $("sm").className = "msg bad"; $("sm").textContent = "Գրիր անունդ, ազգանունդ և խումբը։"; return; }
       }
-      S.started = true; S.t0 = Date.now(); S.name = ME.name; save(); render();
+      S.started = true; S.t0 = Date.now(); S.name = ME.name; S.variant = VN ? variantFor(ME.name) || 1 : 0; save(); sideTool(); render();
       $("case").scrollIntoView({ behavior: "smooth", block: "start" });
     };
   }
@@ -324,7 +336,7 @@
       e.preventDefault(); const v = $("inp").value, m = $("msg");
       if (!v.trim()) { m.className = "msg bad"; m.textContent = "Նախ գրիր պատասխանը։"; return; }
       if (/^\s*(select|with|create|explain|call|start|insert|drop|grant|revoke|show|update|delete)\b(\s+\S+){2,}/i.test(v)) { m.className = "msg bad"; m.textContent = "Սա հարցում է։ Գործարկիր այն " + T().name + "-ում, իսկ այստեղ գրիր միայն արդյունքը։"; return; }
-      if (l.a.includes(hash(v))) {
+      if ((l.aV ? l.aV[curV() || 1] : l.a).includes(hash(v))) {
         m.className = "msg good"; m.textContent = G.okText || "Ճիշտ է։";
         const before = rankAt(S.lvl), after = S.lvl + 1 < N ? rankAt(S.lvl + 1) : null;
         if (after && after !== before) m.textContent += ` 🎖 Նոր կոչում՝ ${after}։`;
